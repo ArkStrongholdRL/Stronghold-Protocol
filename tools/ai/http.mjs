@@ -10,7 +10,7 @@ export function exampleServer() {
     let size = 0;
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > 1048576) req.destroy(); // [ASSUMED] Example observation cap: 1 MiB.
+      if (size > 2097152) req.destroy(); // [ASSUMED] Example observation cap: 2 MiB.
       else chunks.push(chunk);
     });
     req.on('end', () => {

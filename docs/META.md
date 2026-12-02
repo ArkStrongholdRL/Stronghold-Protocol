@@ -1275,7 +1275,7 @@ Strategy effect entries may carry `progress: {current,total}` and `roundProgress
 `ioleta` supplies Russell procurement through the shared prep pipeline; its state is
 `player.botStrategyState.ioleta.plan`. The HTTP server rejects unknown environment IDs at startup.
 Journal replay persists the registered ID and reconstructs the plan through deterministic prep inputs.
-`matchrun` and `botbench` accept `--bot`; botbench's solo `--band` replaces the picker while retaining band metadata.
+`matchrun` and `botbench` accept `--version act3autochess@V3_1_1` for December training. Both pass the version to external AI observations and record it in JSON. Without `--version` they use `act2autochess`. Both accept `--bot`; botbench's solo `--band` replaces the picker while retaining band metadata.
 See [BOT_STRATEGIES](BOT_STRATEGIES.md) for composition and lifecycle details.
 
 * `test/match/lobby-integration.test.js` 的联机轮选使用固定种子 `69`，覆盖 AI 先选走默认策略的情况（GitHub #144）。模拟玩家从当前公开选牌结果中选择未被占用的策略，并断言请求成功；不依赖拒绝后的超时分配。单人和联机用例均通过 `b.start` 确认战斗开始，避免瞬间结束的模拟战斗被公开状态节流而漏掉 `COMBAT` 阶段。

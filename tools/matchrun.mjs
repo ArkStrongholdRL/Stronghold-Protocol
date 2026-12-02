@@ -6,13 +6,14 @@
 //   node tools/matchrun.mjs [--mode solo|coop] [--difficulty FUNNY|NORMAL|HARD|ABYSS|ALL] [--players 1..4] [--seed 1]
 //                           [--seeds N] [--lp N] [--humans N] [--content full|generic|none] [--check] [--errors]
 //                           [--odds] [--json] [--quiet] [--rehearsal N] [--bot ID]
+//   --version   official game version id (default: act2autochess)
 //   --players   co-op seats (default 2; solo is always 1)
 //   --humans N  the first N seats are human seats on "AI 托管" (exercises the human views / m.private paths)
 //   --seeds N   run N consecutive seeds and print an aggregate (rounds survived, LP by round, outcomes)
 //   --lp N      override every player's starting LP (reach later rounds / the Final Assault while balancing)
 //   --layers N  at the boss round's prep, add N layers to every bond of every player (reach the Hidden Core); a raw
 //               write (no onLayers milestones) that stops at BOND_LAYER_CAP (999, shared/constants.js) like every gain
-//   --difficulty ALL  sweep all four difficulties
+//   --difficulty ALL  sweep all four difficulties; a mode ID selects an exact regulation level
 //   --content   sim content mode (default full)
 //   --rehearsal N  layouts each bot rehearses per prep with the real sim (default: the Match default, 3; 0 = off,
 //               faster sweeps with the heuristic placement only)
@@ -33,6 +34,8 @@
 //   node tools/matchrun.mjs --mode coop --difficulty HARD --players 4 --seeds 20
 //   node tools/matchrun.mjs --mode coop --difficulty ALL --players 4 --humans 2 --seeds 10 --check --errors
 
+import { toolVersion } from './versions/runtime.mjs';
+import { DEFAULT_VERSION, officialModeId } from '../shared/versions.js';
 import { runMatch, strategyMetrics, aggregateStrategies } from './ai/run-match.mjs';
 import { Match } from '../server/match/Match.js';
 import { VirtualScheduler } from '../server/match/scheduler.js';
@@ -57,8 +60,9 @@ if (opt.help) {
 
 const DIFFS = ['FUNNY', 'NORMAL', 'HARD', 'ABYSS'];
 const mode = opt.mode === 'solo' ? 'solo' : 'coop';
-const diffArg = String(opt.difficulty || 'NORMAL').toUpperCase();
-const difficulties = diffArg === 'ALL' ? DIFFS : [DIFFS.includes(diffArg) ? diffArg : 'NORMAL'];
+const requested = String(opt.difficulty || 'NORMAL');
+const diffArg = requested.startsWith('mode_') ? requested : requested.toUpperCase();
+const difficulties = diffArg === 'ALL' ? DIFFS : [diffArg.startsWith('mode_') || DIFFS.includes(diffArg) ? diffArg : 'NORMAL'];
 const players = mode === 'solo' ? 1 : Math.max(1, Math.min(4, Number(opt.players) || 2));
 const humans = mode === 'solo' ? (opt.humans != null ? 1 : 0) : Math.max(0, Math.min(players, Number(opt.humans) || 0));
 const seed0 = Number(opt.seed) || 1;
@@ -116,8 +120,10 @@ async function runOne(seed, difficulty) {
   }
   let summary = null;
   let frames = 0;
+  const modeId = officialModeId(data.config, mode, difficulty);
+  if (!modeId) throw new RangeError(`No ${mode} mode for ${difficulty} in ${toolVersion}`);
   const m = new Match({
-    roomCode: 'RUN', mode, difficulty, seats, seed, data, log, scheduler: sched,
+    roomCode: 'RUN', version: toolVersion, modeId, mode, difficulty: data.config.modes[modeId].difficulty, seats, seed, data, log, scheduler: sched,
     battleContent: opt.content || 'full',
     botRehearsal: rehearsal,
     botStrategy: opt.bot || 'legacy', botStrategySeats: {},
@@ -197,6 +203,7 @@ for (const difficulty of difficulties) {
 let exitCode = 0;
 if (opt.json) {
   console.log(JSON.stringify(results.map((r) => ({
+    ...(toolVersion !== DEFAULT_VERSION ? { version: r.summary?.version } : {}),
     seed: r.seed, difficulty: r.difficulty, stageId: r.stageId, bossId: r.bossId, victory: r.summary?.victory, roundsPassed: r.summary?.roundsPassed,
     reason: r.summary?.reason, rounds: r.rounds, errors: r.errors.length + r.matchErrors, simErrors: r.simErrors, metaErrors: r.metaErrors,
     strategyMetrics: r.strategyMetrics, external: r.external,
@@ -230,39 +237,40 @@ if (opt.json) {
   }
 }
 
+const report = opt.json ? console.error : console.log;
 if (opt.check) {
   const bad = results.filter((r) => r.audit && r.audit.violations.length);
   const stuck = results.filter((r) => !r.summary);
   const checks = results.reduce((n, r) => n + (r.audit ? r.audit.checks : 0), 0);
-  console.log(`\ncheck: ${results.length} match(es), ${checks} rule checks, ${results.reduce((n, r) => n + (r.audit ? r.audit.phases : 0), 0)} invariant passes → ${bad.length ? `${bad.length} match(es) with violations` : 'no violations'}${stuck.length ? `, ${stuck.length} stuck` : ''}`);
-  for (const r of bad.slice(0, 10)) console.log(`  ${r.difficulty} seed ${r.seed}:\n    ${r.audit.violations.slice(0, 8).join('\n    ')}`);
+  report(`\ncheck: ${results.length} match(es), ${checks} rule checks, ${results.reduce((n, r) => n + (r.audit ? r.audit.phases : 0), 0)} invariant passes → ${bad.length ? `${bad.length} match(es) with violations` : 'no violations'}${stuck.length ? `, ${stuck.length} stuck` : ''}`);
+  for (const r of bad.slice(0, 10)) report(`  ${r.difficulty} seed ${r.seed}:\n    ${r.audit.violations.slice(0, 8).join('\n    ')}`);
   if (bad.length || stuck.length || results.some((r) => r.matchErrors > 0)) exitCode = 1;
 }
 
 if (opt.odds) {
   const tot = {};
   for (const r of results) for (const [lv, row] of Object.entries(r.audit?.odds || {})) for (const [t, n] of Object.entries(row)) { (tot[lv] ||= {})[t] = (tot[lv][t] || 0) + n; }
-  console.log('\nshop odds (rolled chess slots per shop level → tier shares):');
+  report('\nshop odds (rolled chess slots per shop level → tier shares):');
   for (const lv of Object.keys(tot).sort()) {
     const n = Object.values(tot[lv]).reduce((a, b) => a + b, 0);
-    console.log(`  L${lv} (${n} rolls): ${Object.keys(tot[lv]).sort().map((t) => `T${t} ${((tot[lv][t] / n) * 100).toFixed(1)}%`).join('  ')}`);
+    report(`  L${lv} (${n} rolls): ${Object.keys(tot[lv]).sort().map((t) => `T${t} ${((tot[lv][t] / n) * 100).toFixed(1)}%`).join('  ')}`);
   }
 }
 
 if (opt.errors) {
   const list = [...simErrors.values()].sort((a, b) => b.count - a.count);
   const total = list.reduce((n, r) => n + r.count, 0);
-  console.log(`\nerrors by source: ${total} occurrence(s), ${list.length} unique${canCount ? '' : ' (unique records only: the sim error sink was not observable)'}`);
+  report(`\nerrors by source: ${total} occurrence(s), ${list.length} unique${canCount ? '' : ' (unique records only: the sim error sink was not observable)'}`);
   if (list.length) {
-    console.log('   count  battles  seeds         source                              label (unit) — message');
+    report('   count  battles  seeds         source                              label (unit) — message');
     for (const r of list.slice(0, Number(opt.errors) > 0 ? Number(opt.errors) : 40)) {
       const seedsStr = [...r.seeds].slice(0, 4).join(',') + (r.seeds.size > 4 ? '…' : '');
-      console.log(`  ${String(r.count).padStart(6)}  ${String(r.battles.size).padStart(7)}  ${seedsStr.padEnd(12)}  ${r.src.padEnd(34)}  ${r.label}${r.who ? ` (${r.who})` : ''} — ${String(r.message).slice(0, 140)}`);
+      report(`  ${String(r.count).padStart(6)}  ${String(r.battles.size).padStart(7)}  ${seedsStr.padEnd(12)}  ${r.src.padEnd(34)}  ${r.label}${r.who ? ` (${r.who})` : ''} — ${String(r.message).slice(0, 140)}`);
     }
     const byModule = new Map();
     for (const r of list) byModule.set(r.src.replace(/:\d+$/, ''), (byModule.get(r.src.replace(/:\d+$/, '')) || 0) + r.count);
-    console.log(`  by module: ${[...byModule.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
-    console.log(`  repro: node tools/matchrun.mjs --mode ${mode} --difficulty <D> --players ${players} --seed <n> --errors (seeds are listed per row, prefixed by the difficulty initial)`);
+    report(`  by module: ${[...byModule.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ')}`);
+    report(`  repro: node tools/matchrun.mjs --version ${toolVersion} --mode ${mode} --difficulty <D> --players ${players} --seed <n> --errors (seeds are listed per row, prefixed by the difficulty initial)`);
   }
 }
 

@@ -35,7 +35,7 @@
 // back to back with --jobs 1.
 
 import { toolVersion } from './versions/runtime.mjs';
-import { DEFAULT_VERSION, officialModeId } from '../shared/versions.js';
+import { officialModeId } from '../shared/versions.js';
 import { performance } from 'node:perf_hooks';
 import { writeFileSync, readFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -92,14 +92,14 @@ async function runOne(cfg, seed) {
   if (!modeId) throw new RangeError(`${cfg.name}: no ${cfg.mode} mode ${cfg.difficulty} in ${toolVersion}`);
   const difficulty = data.config.modes[modeId].difficulty;
   const m = new Match({
-    roomCode: 'BENCH', mode: cfg.mode, difficulty, modeId, seats, seed, data, log, scheduler: sched, botRehearsal: rehearsal,
+    roomCode: 'BENCH', version: toolVersion, mode: cfg.mode, difficulty, modeId, seats, seed, data, log, scheduler: sched, botRehearsal: rehearsal,
     botStrategy: opt.bot || 'legacy', botStrategySeats: {},
     send: () => true, broadcast: () => {}, onEnd: (s) => { summary = s; },
   });
   // Test-only band forcing overrides the selected picker, preserving real band metadata for custom strategies.
   if (opt.band && cfg.mode === 'solo') m.bot = defineBotStrategy({ id: m.bot.id, base: m.bot, pickBand: () => String(opt.band) });
   const rec = { config: cfg.name, botStrategy: m.bot.id, seed, stageId: m.stageId, bossId: m.bossId, preps: [], economy: [], picks: [], rounds: [], bounties: [] };
-  if (toolVersion !== DEFAULT_VERSION) rec.version = toolVersion;
+  if (m.version) rec.version = m.version;
   const traceSnapshot = opt.layers ? traceLayers(m, rec) : null;
   // rehearsal stepping time (Battle.step of the rehearsal fields)
   let rehMs = 0;

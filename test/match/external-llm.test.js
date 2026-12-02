@@ -318,18 +318,33 @@ test('a token-limit reply cannot use missing-wrapper recovery even when its plan
 
 for (const [tool, mode, transport] of [['botbench', 'direct', 'stdio'], ['botbench', 'plan', 'http'], ['matchrun', 'plan', 'stdio']]) {
   test(`${tool} executes ${mode} example ${transport} IO and reports real per-strategy outcomes`, async t => {
+    const version = 'act3autochess@V3_1_1';
+    const observed = new Set();
     let url;
     if (transport === 'http') {
-      const server = exampleServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
-      t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }); url = `http://127.0.0.1:${server.address().port}`;
+      const server = exampleServer();
+      server.prependListener('request', req => {
+        const chunks = [];
+        req.on('data', chunk => chunks.push(chunk));
+        req.on('end', () => {
+          const observation = JSON.parse(Buffer.concat(chunks));
+          if (observation.context) observed.add(observation.context.gameVersion);
+        });
+      });
+      server.listen(0, '127.0.0.1'); await once(server, 'listening');
+      t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); });
+      url = `http://127.0.0.1:${server.address().port}`;
     }
-    const args = tool === 'botbench' ? ['--configs', 'solo:FUNNY', '--json', '-'] : ['--mode', 'solo', '--difficulty', 'FUNNY', '--json'];
+    const args = tool === 'botbench' ? ['--configs', 'solo:FUNNY', '--json', '-'] : ['--mode', 'solo', '--difficulty', 'FUNNY', '--json', '--check'];
+    if (mode === 'plan') args.push('--version', version);
     const { stdout } = await exec(process.execPath, [`tools/${tool}.mjs`, ...args, '--bot', 'external', '--seeds', '1', '--seed', '7', '--rehearsal', '0', '--quiet'], {
       timeout: 60000, maxBuffer: 2e6, env: { ...process.env, SP_EXTERNAL_AI_MODE: mode, SP_EXTERNAL_AI_TRANSPORT: transport,
         SP_EXTERNAL_AI_URL: url || '', SP_EXTERNAL_AI_COMMAND: JSON.stringify([process.execPath, 'tools/ai/stdio.mjs']),
         SP_EXTERNAL_AI_SEATS: '', SP_EXTERNAL_AI_TIMEOUT_MS: '5000' },
     });
     const [r] = JSON.parse(stdout); const p = r.strategyMetrics[0];
+    if (mode === 'plan') assert.equal(r.version, version);
+    if (transport === 'http') assert.deepEqual([...observed], [version]);
     assert.equal(p.strategy, `external:${mode}`); assert.ok(p.survivalRound > 1); assert.ok(p.external.calls > 1);
     assert.equal(p.external.fallbacks, 0); assert.ok(p.external.latencyMs > 0);
     for (const k of ['finalLP', 'damageDealt', 'leaderDamage', 'wins']) assert.equal(typeof p[k], 'number');
