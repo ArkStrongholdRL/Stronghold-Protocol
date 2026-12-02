@@ -18,13 +18,14 @@
 import { useEffect, useRef, useState } from '../../vendor/hooks.module.js';
 import { html, Icon, Modal, Button, roman } from '../ui/components.js';
 import { Img, GIcon, Sprite } from '../ui/gameComponents.js';
-import { bondIconUrl, bandIconUrl, enemyIconUrl, factionIconUrl, chessAvatarUrl } from '../ui/assetUrls.js';
+import { bondIconUrl, bandIconUrl, enemyIconUrl, factionIconUrl, chessAvatarUrl, itemIconUrl } from '../ui/assetUrls.js';
 import { data, useData, localAsset, artUrls, nextArtUrl } from '../data.js';
 import { contentSet, pageVersion, retryContentSet } from '../content.js';
 import { DEFAULT_VERSION, shownVersion, seasonOf, versionLabel } from '../versions.js';
 import { useStore, loadPref, savePref } from '../store.js';
 import { RegulationBackdrop, REGULATION_ART, REGULATION } from '../ui/regulationBackdrop.js';
 import { GUIDE_CHAPTERS } from '../ui/guide.js';
+import { fillShowTags, garrisonShowStart, itemShowStart } from '../ui/showTags.js';
 import { parseRichText, rtClassName } from '../ui/richText.js';
 import {
   WIKI_TABS, wikiTab, wikiBlocks, logEntries, groupIds, logAnchors, bondLines, bandLines, abilityLines, membersInOrder,
@@ -171,6 +172,8 @@ export const storeLookups = () => ({
   boss: (id) => data.lookup('bosses', id),
   enemy: (key) => data.lookup('enemies', key),
   chess: (id) => data.lookup('chess', id),
+  item: (id) => data.lookup('items', id),
+  garrison: (id) => data.lookup('garrisons', id),
   type: (id) => data.get('factions')?.types?.[id] || null,
   name: (zh) => (typeof data.localeName === 'function' ? data.localeName(zh) : zh),
   m: data.get('assets'),
@@ -189,13 +192,14 @@ function Summary({ section, L }) {
   const added = [];
   for (const x of section.added || []) {
     const [kind, id] = Array.isArray(x) ? x : [section.kind, x];
-    if (kind === 'bond') { const b = L.bond(id); if (b) added.push(html`<${Chip} key=${id} kind="bond" src=${bondIconUrl(L.m, id)} name=${b.name} />`); }
+    if (kind === 'chess') { const c = L.chess(id); if (c) added.push(html`<${Chip} key=${id} kind="chess" src=${chessAvatarUrl(L.m, c)} name=${c.name} />`); }
+    else if (kind === 'bond') { const b = L.bond(id); if (b) added.push(html`<${Chip} key=${id} kind="bond" src=${bondIconUrl(L.m, id)} name=${b.name} />`); }
     else if (kind === 'band') { const b = L.band(id); if (b) added.push(html`<${Chip} key=${id} kind="band" src=${bandIconUrl(L.m, id)} name=${b.name} />`); }
     else if (kind === 'boss') { const b = L.boss(id); if (b) added.push(html`<${Chip} key=${id} kind="boss" src=${enemyIconUrl(L.m, b.enemyKey)} name=${b.name} />`); }
     else if (kind === 'type') { const f = L.type(id); if (f) added.push(html`<${Chip} key=${id} kind="type" src=${factionIconUrl(L.m, f.icon)} name=${f.name} />`); }
   }
   const rotated = (section.rotated || []).map(([id, zh]) => html`<${Chip} key=${id} kind=${section.kind} out=${true}
-    src=${section.kind === 'band' ? bandIconUrl(L.m, id) : bondIconUrl(L.m, id)} name=${L.name(zh)} />`);
+    src=${section.kind === 'chess' ? chessAvatarUrl(L.m, { charId: id }) : section.kind === 'band' ? bandIconUrl(L.m, id) : bondIconUrl(L.m, id)} name=${L.name(zh)} />`);
   return html`<div class="pdb-sum">
     ${added.length ? html`<div class="pdb-sum__row is-new"><span class="pdb-sum__k"><b>${t('新增')}</b><i aria-hidden="true">+</i></span>
       <div class="pdb-sum__grid">${added}</div></div>` : null}
@@ -257,7 +261,36 @@ function TypeCard({ id, L }) {
   return html`<${Card} kind="type" src=${factionIconUrl(L.m, f.icon)} name=${f.name} lines=${[line('d', f.desc || '')]} />`;
 }
 
-const CARDS = { bond: BondCard, band: BandCard, boss: BossCard, type: TypeCard };
+function OperatorCard({ id, group, L }) {
+  const c = L.chess(id);
+  if (!c) return null;
+  const lines = [];
+  if (group.kind === 'garrison') {
+    for (const form of [c, L.chess(c.goldenId)].filter(Boolean)) {
+      const seen = new Set();
+      for (const key of form.garrisonIds || []) {
+        const trait = L.garrison(key);
+        if (!trait) continue;
+        const text = fillShowTags(trait.desc, null, garrisonShowStart(trait));
+        if (seen.has(text)) continue;
+        seen.add(text);
+        lines.push(line(key, [form.isGolden ? t('精锐') : t('普通'), ' · ', text]));
+      }
+    }
+  } else {
+    lines.push(line('bonds', c.bonds.map(b => L.bond(b)?.name).filter(Boolean).join(' · ')));
+  }
+  return html`<${Card} kind="chess" src=${chessAvatarUrl(L.m, c)} name=${c.name} lines=${lines} />`;
+}
+
+function ItemCard({ id, L }) {
+  const it = L.item(id);
+  if (!it) return null;
+  const desc = fillShowTags(it.desc, null, itemShowStart(it));
+  return html`<${Card} kind="item" src=${itemIconUrl(L.m, it)} name=${it.name} lines=${[line('effect', desc)]} />`;
+}
+
+const CARDS = { chess: OperatorCard, garrison: OperatorCard, item: ItemCard, bond: BondCard, band: BandCard, boss: BossCard, type: TypeCard };
 
 /**
  * One update-log entry's article (hook-free: unit-tested with lookups of its own): its sections, each with its header,
@@ -288,7 +321,7 @@ export function LogArticle({ entry, L }) {
 
 /** The selected entry with its data: the version set has to be on the page (as 敌方资料's report). */
 function LogEntry({ entry, scroller }) {
-  const filesReady = useData('bonds', 'bands', 'bosses', 'factions', 'enemies', 'chess', 'assets');
+  const filesReady = useData('bonds', 'bands', 'bosses', 'factions', 'enemies', 'chess', 'items', 'garrisons', 'assets');
   useData('local');
   const version = useStore(shownVersion);
   const content = useStore((s) => s, Object.is, contentSet);

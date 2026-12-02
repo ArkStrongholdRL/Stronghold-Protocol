@@ -757,7 +757,7 @@ export function buildPlan({ assets07, ops03, enemies05, maps05, audio, modelsDat
       if (season === DEFAULT_VERSION || !spec || typeof spec !== 'object' || Array.isArray(spec)) continue;
       for (const note of Array.isArray(spec.notes) ? spec.notes : []) if (typeof note === 'string' && note) notes.push(note);
       const slotBgm = {};
-      const lobbyName = `sys.ON_ACTIVITY_LOADED.${season}`;
+      const lobbyName = `sys.ON_ACTIVITY_LOADED.${season.split('@')[0]}`;
       if (audio.bgm(lobbyName)?.loop) {
         const lobby = flatBgm(bgmLeaf(lobbyName));
         if (lobby) slotBgm.lobby = lobby;

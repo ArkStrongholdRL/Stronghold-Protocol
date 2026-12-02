@@ -76,7 +76,7 @@ test('unite is null when escaped levels name no music, and training does not bre
 test('第一期 and 规程 tables come from the built waves; the default season stays out', () => {
   const spec = seasonMusicSpec(root);
   assert.equal(spec.seasons.act2autochess, undefined);
-  assert.deepEqual(Object.keys(spec.seasons), ['act1autochess', 'act3autochess']);
+  assert.deepEqual(Object.keys(spec.seasons), ['act1autochess', 'act3autochess', 'act3autochess@V3_1_1']);
   const act1 = spec.seasons.act1autochess;
   assert.deepEqual(act1.combat, { early: 'bat_act35side_01', late: 'bat_act35side_02' });
   assert.equal(act1.unite, null);
@@ -87,6 +87,10 @@ test('第一期 and 规程 tables come from the built waves; the default season 
   assert.equal(act1.bosses.boss_7, 'rl3boss1');
   assert.equal(act1.bosses.boss_8, 'act2mainss_boss1');
   assert.equal(act1.bosses.boss_5, undefined);
+  const adjusted = spec.seasons['act3autochess@V3_1_1'];
+  assert.deepEqual(adjusted.combat, { early: 'act28side1', late: 'sandbox_2_bossbattle' });
+  assert.equal(adjusted.unite, 'm_bat_act12side_01');
+  assert.deepEqual(adjusted.notes, []);
   const act3 = spec.seasons.act3autochess;
   assert.deepEqual(act3.combat, { early: 'chernobog', late: 'act3mainss_bat2' });
   assert.equal(act3.unite, 'corrosion');

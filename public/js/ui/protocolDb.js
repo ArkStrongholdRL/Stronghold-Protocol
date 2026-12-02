@@ -209,6 +209,41 @@ export function wikiSections(tab) {
  * changed — the only ones whose card shows it, as officially).
  */
 export const UPDATE_LOG = Object.freeze({
+  'act3autochess@V3_1_1': [{
+    id: 'dec02', name: N_('规程·序列Ⅰ（12月2日调整）'), date: '2026.12.2',
+    sections: [
+      { id: 'bonds', name: N_('盟约调整'), icon: 'link', kind: 'bond', groups: [
+        { id: 'bonds-changed', name: N_('盟约效果调整'), kind: 'bond',
+          ids: ['yanShip', 'siracusaShip', 'kjeragShip', 'sargonShip', 'kazimierzShip'] },
+      ] },
+      { id: 'bands', name: N_('策略调整'), icon: 'rook', kind: 'band', groups: [
+        { id: 'bands-changed', name: N_('策略效果调整'), kind: 'band',
+          ids: ['band_iberia', 'band_kjerag2', 'band_siracusa', 'band_bonus'], hp: ['band_bonus'] },
+      ] },
+      { id: 'items', name: N_('装备'), icon: 'rook', kind: 'item', groups: [
+        { id: 'passbook', name: N_('装备'), kind: 'item', ids: ['chess_item_3_15_e_a'] },
+      ] },
+      { id: 'operators', name: N_('干员'), icon: 'rook', kind: 'chess',
+        added: ['chess_char_1_20_a', 'chess_char_2_24_a', 'chess_char_3_27_a'], rotated: [['char_4221_ju', '矩'], ['char_455_nothin', '乌有']], groups: [
+          { id: 'members', name: N_('所属盟约'), kind: 'chess', ids: [
+            'chess_char_4_10_a', 'chess_char_6_06_a', 'chess_char_5_18_a', 'chess_char_2_22_a', 'chess_char_1_18_a',
+            'chess_char_1_03_a', 'chess_char_3_09_a', 'chess_char_2_20_a', 'chess_char_4_07_a', 'chess_char_4_09_a',
+            'chess_char_1_17_a', 'chess_char_1_14_a', 'chess_char_1_09_a', 'chess_char_5_12_a', 'chess_char_5_03_a',
+            'chess_char_4_01_a', 'chess_char_3_04_a', 'chess_char_6_18_a', 'chess_char_4_04_a', 'chess_char_2_01_a',
+          ] },
+          { id: 'traits', name: N_('特质'), kind: 'garrison', ids: [
+            'chess_char_1_02_a', 'chess_char_1_05_a', 'chess_char_1_06_a', 'chess_char_1_08_a', 'chess_char_1_09_a',
+            'chess_char_1_12_a', 'chess_char_1_14_a', 'chess_char_1_15_a', 'chess_char_1_17_a', 'chess_char_1_18_a',
+            'chess_char_1_19_a', 'chess_char_2_01_a', 'chess_char_2_03_a', 'chess_char_2_07_a', 'chess_char_2_08_a',
+            'chess_char_2_10_a', 'chess_char_2_14_a', 'chess_char_2_16_a', 'chess_char_2_21_a', 'chess_char_3_07_a',
+            'chess_char_3_13_a', 'chess_char_4_01_a', 'chess_char_4_08_a', 'chess_char_4_17_a', 'chess_char_4_18_a',
+            'chess_char_5_03_a', 'chess_char_5_04_a', 'chess_char_5_13_a', 'chess_char_5_16_a', 'chess_char_5_19_a',
+            'chess_char_5_24_a', 'chess_char_5_25_a', 'chess_char_6_01_a', 'chess_char_6_13_a', 'chess_char_6_14_a',
+            'chess_char_6_18_a',
+          ] },
+        ] },
+    ],
+  }],
   'act3autochess@V3_1': Object.freeze([
     Object.freeze({ id: 'open', name: N_('协议开放'), date: '2026.11.8', sections: Object.freeze([
       Object.freeze({ id: 'bonds', name: N_('盟约调整'), icon: 'link', kind: 'bond',

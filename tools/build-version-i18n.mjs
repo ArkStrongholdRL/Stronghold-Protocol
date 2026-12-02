@@ -182,6 +182,7 @@ function parseArgs(argv) {
     out: join(ROOT, 'data/versions/act3autochess-v3_1/i18n/en.json'),
     report: join(ROOT, '.cache/build-version-i18n-act3-en-report.json'),
     lang: 'en',
+    reuseOnly: false,
     quiet: false,
     check: false,
   };
@@ -196,10 +197,11 @@ function parseArgs(argv) {
     else if (a === '--out') opts.out = resolve(next());
     else if (a === '--report') opts.report = resolve(next());
     else if (a === '--lang') opts.lang = next();
+    else if (a === '--reuse-only') opts.reuseOnly = true;
     else if (a === '--quiet') opts.quiet = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--help' || a === '-h') {
-      console.log('usage: node tools/build-version-i18n.mjs [--data dir] [--base-en file] [--base-data dir] [--dict file] [--paths file] [--out file] [--report file] [--lang en] [--quiet] [--check]');
+      console.log('usage: node tools/build-version-i18n.mjs [--data dir] [--base-en file] [--base-data dir] [--reuse-only | --dict file --paths file] [--out file] [--report file] [--lang en] [--quiet] [--check]');
       process.exit(0);
     } else throw new Error(`unknown arg ${a}`);
   }
@@ -225,18 +227,18 @@ async function loadDataDir(dir) {
 export async function main(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv);
   const log = (...a) => { if (!opts.quiet) console.log(...a); };
-  if (!existsSync(opts.dict)) {
+  if (!opts.reuseOnly && !existsSync(opts.dict)) {
     throw new Error(`missing Terra dict ${relative(ROOT, opts.dict)} — run node tools/i18n/import-terra-act3-en.mjs`);
   }
-  if (!existsSync(opts.paths)) {
+  if (!opts.reuseOnly && !existsSync(opts.paths)) {
     throw new Error(`missing Terra paths ${relative(ROOT, opts.paths)} — run node tools/i18n/import-terra-act3-en.mjs`);
   }
   const data = await loadDataDir(opts.data);
   const baseEn = await loadJson(opts.baseEn, { names: {}, files: {} });
   const baseData = await loadDataDir(opts.baseData);
-  const dictRaw = await loadJson(opts.dict, {});
+  const dictRaw = opts.reuseOnly ? {} : await loadJson(opts.dict, {});
   const dict = Object.fromEntries(Object.entries(dictRaw || {}).filter(([k]) => !k.startsWith('_') && typeof dictRaw[k] === 'string'));
-  const pathsDoc = await loadJson(opts.paths, { leaves: [] });
+  const pathsDoc = opts.reuseOnly ? null : await loadJson(opts.paths, { leaves: [] });
   const pathLeaves = Array.isArray(pathsDoc?.leaves) ? pathsDoc.leaves : [];
   const reuseMap = reuseMapFromBase(baseEn, baseData);
   log(`build-version-i18n: ${opts.lang} · data ${relative(ROOT, opts.data)} · reuse ${Object.keys(reuseMap).length} · dict ${Object.keys(dict).length} · paths ${pathLeaves.length}`);
@@ -246,7 +248,7 @@ export async function main(argv = process.argv.slice(2)) {
     meta: {
       communityTranslated: true,
       credit: TERRA_CREDIT,
-      source: {
+      source: opts.reuseOnly ? { baseEn: relative(ROOT, opts.baseEn), exactTextOnly: true } : {
         dict: relative(ROOT, opts.dict).replace(/\\/g, '/'),
         paths: relative(ROOT, opts.paths).replace(/\\/g, '/'),
         baseEn: relative(ROOT, opts.baseEn).replace(/\\/g, '/'),

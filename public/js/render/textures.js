@@ -1339,6 +1339,7 @@ export const RING_STEPS = 48;
  */
 export const ELEMENT_RING = Object.freeze({
   neural: Object.freeze({ disc: '#13806c', glyph: '#bfe6df', tint: 0x1fae93 }),
+  rampage: Object.freeze({ disc: '#874866', glyph: '#ffd6e6', tint: 0xd27ca0 }),
   erosion: Object.freeze({ disc: '#2d5d86', glyph: '#cfdcea', tint: 0x4a8cc4 }),
   burn: Object.freeze({ disc: '#8f3512', glyph: '#f0cdbd', tint: 0xe0632c }),
   apoptosis: Object.freeze({ disc: '#363338', glyph: '#bdb8c2', tint: 0x9c8fb0 }),

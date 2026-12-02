@@ -3,7 +3,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_VERSION, VERSIONS } from '../../shared/versions.js';
+import { DEFAULT_VERSION, VERSIONS, musicKey } from '../../shared/versions.js';
 import { buildPlan, charModesFromIndex } from './plan.mjs';
 import { indexAudio } from './audio.mjs';
 import { collectLeaves } from './manifest.mjs';
@@ -192,7 +192,7 @@ export function seasonMusicSpec(root, opts = {}) {
       if (v.season === DEFAULT_VERSION) continue;
       const file = join(root, 'data', v.dir, 'waves.json');
       if (!existsSync(file)) continue;
-      versions.push({ season: v.season, waves: JSON.parse(readFileSync(file, 'utf8')) });
+      versions.push({ season: musicKey(v.id), waves: JSON.parse(readFileSync(file, 'utf8')) });
     }
   }
   const bySeason = new Map();

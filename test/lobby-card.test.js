@@ -97,7 +97,7 @@ describe('room.card (lobby, stub match)', () => {
     assert.equal(seatOf(st, host.id).card, OPERATOR);
   });
 
-  test('the server takes every operator the client picker lists (ui/seatArt.js cardOperators and rosterOperators), in a 第二期下半 room: 250', async () => {
+  test('the server takes every operator the client picker lists (ui/seatArt.js cardOperators and rosterOperators), in a 第二期下半 room: 253', async () => {
     const list = cardOperators(Object.values(getData().chess), getData().backups).map((c) => c.charId);
     assert.ok(list.length > 100);
     assert.ok(list.includes(DIY_ONLY), 'the 自选 pool is offered (ui/seatArt.js cardOperators)');
@@ -105,7 +105,7 @@ describe('room.card (lobby, stub match)', () => {
     const others = rosterOperators(getData()[CARD_ROSTER], { exclude: new Set(list) }).map((c) => c.charId);
     assert.deepEqual(new Set(others), new Set([...parseCardRoster(getData()[CARD_ROSTER]).ids].filter((id) => !list.includes(id))));
     const all = [...list, ...others];
-    assert.equal(new Set(all).size, 250);
+    assert.equal(new Set(all).size, 253);
     assert.ok(others.includes(V21_ONLY) && others.includes(REG_ONLY));
     const c = await pool.player('All');
     const st = await createRoom(c, 'solo');

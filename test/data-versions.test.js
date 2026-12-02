@@ -79,7 +79,7 @@ test('registry: unique ids, one default with dir \'\', OS-safe unique dirs, msgi
   // 规程·序列Ⅰ is the official name of act3autochess V3_1
   assert.deepEqual(Object.fromEntries(VERSIONS.map((v) => [v.id, v.label])), {
     act2autochess: '第二期下半', 'act2autochess@V2_1': '第二期上半', act1autochess: '第一期下半', 'act1autochess@V1_1': '第一期上半',
-    'act3autochess@V3_1': '规程·序列Ⅰ',
+    'act3autochess@V3_1': '规程·序列Ⅰ', 'act3autochess@V3_1_1': '规程·序列Ⅰ（12月2日调整）',
   });
   assert.equal(versionSlug(versionById('act3autochess@V3_1')), 'act3autochess-v3_1');
   assert.equal(versionById('nope'), null);

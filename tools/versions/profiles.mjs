@@ -34,11 +34,7 @@
 
 import { VERSIONS, versionSlug } from '../../shared/versions.js';
 
-// The December 2 tables can be built before the maintainer chooses how the lobby offers the adjustment (#1007).
-// shared/versions.js lists the versions the server can offer to players.
-export const BUILD_VERSIONS = Object.freeze([...VERSIONS, Object.freeze({
-  id: 'act3autochess@V3_1_1', season: 'act3autochess', family: 'regulation', dir: 'versions/act3autochess-v3_1_1/',
-})]);
+export const BUILD_VERSIONS = VERSIONS;
 
 /** The four measured tables a profile can turn on one by one (tools/build-data.mjs). */
 export const TABLE_NAMES = Object.freeze(['stock', 'shopDraft', 'tacticDraft', 'bountyDrafts']);

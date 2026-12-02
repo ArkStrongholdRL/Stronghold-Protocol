@@ -319,8 +319,7 @@ test('rosterOperators: the roster\'s operators the room lacks, as picker records
     const [a, b] = [others[i - 1], others[i]];
     assert.ok(a.rarity > b.rarity || (a.rarity === b.rarity && a.zh.localeCompare(b.zh, 'zh') <= 0), `${a.charId} before ${b.charId}`);
   }
-  // (every 6★ of the other periods is in 第二期下半's list or pool: its others start at 5★; the whole roster at 6★)
-  assert.equal(others[0].rarity, 5);
+  assert.equal(others[0].charId, 'char_4152_morphs');
   assert.equal(rosterOperators(ROSTER)[0].rarity, 6);
   // a 自选-only operator of another period draws its E1 art (golden false), as in its own period's room
   const golden = new Map(ROSTER.operators.map((o) => [o.charId, o.golden]));
@@ -420,9 +419,9 @@ test('cardGroups: 第二期下半\'s room, then 规程, 第二期上半, 第一�
   const room = cardOperators(CHESS, BACKUPS);
   const others = rosterOperators(ROSTER, { exclude: new Set(room.map((c) => c.charId)) });
   const groups = cardGroups(room, others, 'act2autochess');
-  assert.deepEqual(groups.map((g) => g.key), ['room', 'act3autochess@V3_1', 'act2autochess@V2_1', 'act1autochess']);
-  assert.deepEqual(groups.map((g) => g.ops.length), [187, 42, 6, 15]);
-  assert.deepEqual(groups.map((g) => g.version), ['act2autochess', 'act3autochess@V3_1', 'act2autochess@V2_1', 'act1autochess']);
+  assert.deepEqual(groups.map((g) => g.key), ['room', 'act3autochess@V3_1_1', 'act3autochess@V3_1', 'act2autochess@V2_1', 'act1autochess']);
+  assert.deepEqual(groups.map((g) => g.ops.length), [187, 43, 2, 6, 15]);
+  assert.deepEqual(groups.map((g) => g.version), ['act2autochess', 'act3autochess@V3_1_1', 'act3autochess@V3_1', 'act2autochess@V2_1', 'act1autochess']);
   const ids = groups.flatMap((g) => g.ops.map((c) => c.charId));
   assert.equal(new Set(ids).size, ids.length, 'each operator once');
   assert.equal(ids.length, ROSTER.operators.length);
@@ -435,7 +434,7 @@ test('cardGroups: 第二期下半\'s room, then 规程, 第二期上半, 第一�
     }
   }
   assert.ok(groups.find((g) => g.key === 'act2autochess@V2_1').ops.some((c) => c.charId === 'char_344_beewax'));
-  assert.ok(groups.find((g) => g.key === 'act3autochess@V3_1').ops.some((c) => c.charId === 'char_4166_varkis'));
+  assert.ok(groups.find((g) => g.key === 'act3autochess@V3_1_1').ops.some((c) => c.charId === 'char_4166_varkis'));
   // a roster record only the room's version lists (an operator the room's plugins hide) joins the room's group, after its list
   const hidden = { charId: 'char_1_h', name: 'H', zh: 'H', rarity: 6, periods: ['act2autochess'], other: true };
   const g2 = cardGroups(room.slice(0, 3), [hidden, ...others.slice(0, 2)], 'act2autochess');
@@ -449,7 +448,7 @@ test('cardGroups: 第二期下半\'s room, then 规程, 第二期上半, 第一�
   assert.ok(skadi.periods.includes('act2autochess') && skadi.periods.includes('act3autochess@V3_1'), skadi.periods.join());
   const g3 = cardGroups(hiddenRoom, hiddenOthers, 'act2autochess');
   assert.equal(g3.find((g) => g.ops.some((c) => c.charId === 'char_263_skadi'))?.key, 'room');
-  assert.deepEqual(g3.map((g) => g.ops.length), [187, 42, 6, 15], 'the other groups as they were');
+  assert.deepEqual(g3.map((g) => g.ops.length), [187, 43, 2, 6, 15], 'the other groups as they were');
   // empty groups go: no others, an empty room (the data still loading)
   assert.deepEqual(cardGroups(room, [], 'act2autochess').map((g) => g.key), ['room']);
   assert.deepEqual(cardGroups([], [], 'act2autochess'), []);

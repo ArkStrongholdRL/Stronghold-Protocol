@@ -38,7 +38,7 @@ export const DEFAULT_VERSION = 'act2autochess';
  * 2026-11-09: 「规程做完整后就改成默认」). It is not DEFAULT_VERSION: data, rooms, replays and logs without a version still
  * mean act2autochess, and a server that does not enable it falls back to DEFAULT_VERSION.
  */
-export const LOBBY_DEFAULT_VERSION = 'act3autochess@V3_1';
+export const LOBBY_DEFAULT_VERSION = 'act3autochess@V3_1_1';
 
 /**
  * @typedef {{ id: string, season: string, family: 'covenant' | 'regulation', label: string, roomModes: readonly string[], dir: string }} OfficialVersion
@@ -51,6 +51,7 @@ export const VERSIONS = Object.freeze([
   { id: 'act1autochess', season: 'act1autochess', family: 'covenant', label: N_('第一期下半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess/' },
   { id: 'act1autochess@V1_1', season: 'act1autochess', family: 'covenant', label: N_('第一期上半'), roomModes: ['solo', 'coop'], dir: 'versions/act1autochess-v1_1/' },
   { id: 'act3autochess@V3_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1/' },
+  { id: 'act3autochess@V3_1_1', season: 'act3autochess', family: 'regulation', label: N_('规程·序列Ⅰ（12月2日调整）'), roomModes: ['solo', 'coop'], dir: 'versions/act3autochess-v3_1_1/' },
 ].map((v) => /** @type {OfficialVersion} */ (Object.freeze({ ...v, roomModes: Object.freeze(v.roomModes) }))));
 
 /**
@@ -60,6 +61,11 @@ export const VERSIONS = Object.freeze([
  */
 export function versionById(id) {
   return VERSIONS.find((v) => v.id === id) || null;
+}
+
+/** Key in audio.seasons. December 2 introduced a new soundtrack within the same activity. */
+export function musicKey(id) {
+  return id === 'act3autochess@V3_1_1' ? id : versionById(id)?.season ?? DEFAULT_VERSION;
 }
 
 /**

@@ -69,13 +69,13 @@ test('the 规程 profile reads Kengxxiao (6f63c14e, CN data 79.2.0) with the reg
   assert.match(aa.url('abc'), /ArknightsAssets\/ArknightsGamedata\/abc\/cn\/gamedata\/$/);
 });
 
-test('the December 2 build selects V3_1_1 from CN 2.8.01 and stays outside the playable versions', async () => {
+test('the December 2 build selects V3_1_1 from CN 2.8.01 and serves its own playable data directory', async () => {
   const id = 'act3autochess@V3_1_1';
   const { profile } = await loadProfile(id);
   assert.deepEqual(profile.section, ['AUTOCHESS', 'act3autochess', 'V3_1_1']);
   assert.equal(pinnedShaOf(profile, 'excel/activity_table.json'), '9a71210244df6a1db918b9637a43418c4727a5fd');
   assert.equal(readJson(adjustedDir, 'config.json').version.id, id);
-  assert.equal(versionById(id), null);
+  assert.equal('data/' + versionById(id).dir, adjustedDir + '/');
 });
 
 test('the December 2 shop rotates three operators in, two out and reassigns 15 normal chess IDs', () => {

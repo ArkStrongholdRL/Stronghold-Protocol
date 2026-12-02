@@ -233,9 +233,9 @@ describe('per-season BGM', () => {
     const base = { versions, lobbyVersion: 'act3autochess@V3_1' };
     // the owner, 2026-11-13: a first start opens on 规程, a later one on the version the lobby was left on
     assert.equal(musicSeason({ ...base, session: {} }), 'act3autochess', 'the title of a 规程 lobby is 规程\'s');
-    assert.equal(musicSeason({ versions, lobbyVersion: null, session: {} }), 'act3autochess', 'a first start: 规程');
+    assert.equal(musicSeason({ versions, lobbyVersion: null, session: {} }), 'act3autochess@V3_1_1', 'a first start: adjusted regulation');
     assert.equal(musicSeason({ versions, lobbyVersion: 'act2autochess', session: {} }), DEFAULT_VERSION, 'a 盟约 lobby: 盟约\'s title (and film)');
-    assert.equal(musicSeason({ versions, lobbyVersion: 'gone@X', session: {} }), 'act3autochess', 'an unknown stored id: 规程');
+    assert.equal(musicSeason({ versions, lobbyVersion: 'gone@X', session: {} }), 'act3autochess@V3_1_1', 'an unknown stored id: adjusted regulation');
     assert.equal(musicSeason({ ...base, session: { entered: true } }), 'act3autochess');
     assert.equal(musicSeason({ ...base, session: { entered: true }, lobbyVersion: 'act2autochess' }), DEFAULT_VERSION);
     const room = { version: 'act1autochess@V1_1', spectators: [{ playerId: 'sp' }] };

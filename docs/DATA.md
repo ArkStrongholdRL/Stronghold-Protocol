@@ -887,7 +887,7 @@ Comparing `charId` values shows that 15 existing shop IDs change operator. 镜�
 The launch and adjusted tables give 复奏 24 and 18 starting HP, and 定期存折 0 and 1 starting coin, respectively.
 [December 2 notice](https://ak.hypergryph.com/news/6239) · [Pinned activity table](https://github.com/Kengxxiao/ArknightsGameData/blob/9a71210244df6a1db918b9637a43418c4727a5fd/zh_CN/gamedata/excel/activity_table.json)
 
-`BUILD_VERSIONS` includes this target for data work. The playable registry and lobby still use the launch version.
+The lobby preselects the December 2 revision. The November launch has its own room version, roster and soundtrack.
 The adjusted build inherits the launch profile's measured settings, including encounter scaling and draft tables
 ([ASSUMED] until verified after the adjustment). 承曦格雷伊's `garrison_119_a/b` grants one or two draws from the three
 items its text names. Their relative odds are unpublished and the build uses equal weights [ASSUMED].
@@ -1239,3 +1239,9 @@ its resolved landing `route`. Both layout composition and device generation read
 EnemyCannon00 talent's `rangeId` and `range_table`. Routes come from the owning sub-scene's `extraRoutes` and
 move with the battle coordinates. [ASSUMED] Bare prefab-key runes apply once; parallel alias selectors are
 considered duplicates. Missing base stats remain null when processing attribute runes.
+
+12 月 2 日版的英文覆盖层仅复用原中文完全匹配的已有译文。重建命令如下。
+
+```sh
+node tools/build-version-i18n.mjs --reuse-only --data data/versions/act3autochess-v3_1_1 --base-data data/versions/act3autochess-v3_1 --base-en data/versions/act3autochess-v3_1/i18n/en.json --out data/versions/act3autochess-v3_1_1/i18n/en.json
+```

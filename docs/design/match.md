@@ -514,3 +514,5 @@ and effect key; ordinary and elite copies, rebuy and later rounds share it, whil
 traits using the copied-from operator and investor repeats advancing once each. No official state-layout claim is made.
 Other garrison counters are unchanged. No persistence or replay infrastructure is introduced by this fix. Runtime text is handled separately by #926, which reads
 shared counters when present and otherwise keeps the legacy display path; this payout fix builds independently.
+
+规程·序列Ⅰ在大厅保留首发版，并默认选中 12 月 2 日调整版（`act3autochess@V3_1_1`）。房间按所选版本加载商店、自选池、策略、盟约及波次，战报记录该版本 ID。

@@ -30,7 +30,7 @@ const section = (id) => entry.sections.find((s) => s.id === id);
 const group = (id) => entry.sections.flatMap((s) => s.groups).find((g) => g.id === id);
 const H = '<@autochess.dgreen>';
 
-const EXPAND = new Set(['Summary', 'Chip', 'Card', 'BondCard', 'BandCard', 'BossCard', 'TypeCard', 'Squares', 'RichTextLine']);
+const EXPAND = new Set(['Summary', 'Chip', 'Card', 'BondCard', 'BandCard', 'BossCard', 'TypeCard', 'OperatorCard', 'ItemCard', 'Squares', 'RichTextLine']);
 function* walk(v) {
   if (Array.isArray(v)) { for (const x of v) yield* walk(x); return; }
   if (!v || typeof v !== 'object') return;
@@ -256,4 +256,21 @@ test('the lobby: the plate (规程) or the tile (盟约) under 成就统计 and 
   assert.match(css, /\.lobby-hub \.hub-plate\.hub-plate--db:not\(\[data-look="covenant"\]\) \{/, '盟约 keeps its own white plate');
   assert.match(css, /@media \(max-height: 520px\) \{\n {2}\.lobby-hub \.hub-plate--db \{ display: flex; \}/);
   assert.match(readFileSync(path.join(ROOT, 'public/index.html'), 'utf8'), /href="\/css\/screens\/protocol-db\.css"/);
+});
+
+test('December log renders the 20 bond changes, 36 traits, five rotation chips and passbook starting funds', () => {
+  const [patch] = C.logEntries('act3autochess@V3_1_1');
+  const lookup = file => {
+    const records = readJson(`data/versions/act3autochess-v3_1_1/${file}.json`);
+    return id => records[id];
+  };
+  const lookups = { ...L, bond: lookup('bonds'), band: lookup('bands'), chess: lookup('chess'),
+    garrison: lookup('garrisons'), item: lookup('items') };
+  const tree = S.LogArticle({ entry: patch, L: lookups });
+  const groups = byClass(tree, 'pdb-group');
+  assert.equal(byClass(groups.find(g => g.props.id.endsWith('-members')), 'pdb-card').length, 20);
+  assert.equal(byClass(groups.find(g => g.props.id.endsWith('-traits')), 'pdb-card').length, 36);
+  assert.deepEqual(byClass(tree, 'pdb-chip__name').map(textOf), ['镜匠', '截云', '诗怀雅', '矩', '乌有']);
+  assert.match(textOf(tree), /装备时销毁，获得1资金/);
+  assert.doesNotMatch(textOf(tree), /showtag_value/);
 });

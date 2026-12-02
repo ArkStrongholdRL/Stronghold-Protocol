@@ -19,7 +19,7 @@
 // data.js as it reads a gameplay plugin's content set.
 // Texts go through t() (docs/I18N.md).
 
-import { DEFAULT_VERSION, VERSIONS, versionById, versionSlug } from '../../shared/versions.js';
+import { DEFAULT_VERSION, LOBBY_DEFAULT_VERSION, VERSIONS, musicKey, versionById, versionSlug } from '../../shared/versions.js';
 import { DIFFICULTIES, modeIdFor } from '../../shared/constants.js';
 import { t, N_ } from '../../shared/i18n.js';
 import { loadPref, savePref, selectRoute, store as appStore } from './store.js';
@@ -258,7 +258,7 @@ export const REGULATION_SEASON = 'act3autochess';
 export function startupVersion(s) {
   const pref = s?.lobbyVersion;
   if (typeof pref === 'string' && versionById(pref)) return pref;
-  return VERSIONS.find((v) => v.season === REGULATION_SEASON)?.id || DEFAULT_VERSION;
+  return LOBBY_DEFAULT_VERSION;
 }
 
 /**
@@ -273,15 +273,15 @@ export function startupVersion(s) {
  */
 export function musicSeason(s) {
   const route = selectRoute(s);
-  if (route === 'title') return seasonOf(startupVersion(s));
+  if (route === 'title') return musicKey(startupVersion(s));
   if (route === 'lobby') {
-    if (typeof s?.replayVersion === 'string' && versionById(s.replayVersion)) return seasonOf(s.replayVersion);
-    return seasonOf(lobbyVersion(s));
+    if (typeof s?.replayVersion === 'string' && versionById(s.replayVersion)) return musicKey(s.replayVersion);
+    return musicKey(lobbyVersion(s));
   }
-  if (s?.room) return seasonOf(roomVersion(s.room));
-  if (typeof s?.replayVersion === 'string' && versionById(s.replayVersion)) return seasonOf(s.replayVersion);
-  if (s?.match?.public || s?.match?.result) return seasonOf(matchFrameVersion(s.match));
-  return seasonOf(DEFAULT_VERSION);
+  if (s?.room) return musicKey(roomVersion(s.room));
+  if (typeof s?.replayVersion === 'string' && versionById(s.replayVersion)) return musicKey(s.replayVersion);
+  if (s?.match?.public || s?.match?.result) return musicKey(matchFrameVersion(s.match));
+  return musicKey(DEFAULT_VERSION);
 }
 
 /**
