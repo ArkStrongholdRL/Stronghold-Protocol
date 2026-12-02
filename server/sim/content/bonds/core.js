@@ -804,8 +804,7 @@ export function registerMeta(registry) {
     };
   }
   registry.bond('victoriaShip', handler);
-  // 谢拉格不融冰 uses the same reward buff, only on the effect that carries it (kjerag_2). payKjeragIce no-ops without
-  // that key, so a 盟约 谢拉格 and a swap back to bondeffect_kjerag pay nothing.
+  // The ice reward follows the player’s effective bond. December moved its buff from kjerag_2 to kjerag.
   const prevIce = typeof registry.get === 'function' ? registry.get('bond:kjeragShip') : null;
   const ice = { ...(prevIce || {}) };
   for (const hook of HAMMER_HOOKS) {

@@ -139,7 +139,7 @@ const EXPECT = Object.freeze({
     ...REGULATION, kits: { own: 3, tier: 66, op: 74, pending: 0 }, diy: { kitted: 68, generic: 3, pending: 0 },
   },
   'data/versions/act3autochess-v3_1_1': {
-    ...REGULATION, kits: { own: 3, tier: 67, op: 72, pending: 2 }, diy: { kitted: 68, generic: 3, pending: 1 },
+    ...REGULATION, kits: { own: 3, tier: 67, op: 74, pending: 0 }, diy: { kitted: 69, generic: 3, pending: 0 },
   },
 });
 

@@ -159,6 +159,7 @@ export const OPERATOR_KIT_FILES = Object.freeze([
   'op-phatm2.js',
   'op-ironmn.js',
   'op-nasti.js',
+  'op-morphs.js',
   'op-necras.js',
   'op-kalts2.js',
   'op-monstr.js',
@@ -372,6 +373,8 @@ export const VERSION_KIT_FILES = Object.freeze([
   'ver-varkis.js', // 摆渡人
   'ver-quercu.js', // 夏栎
   'ver-chnut.js', // 褐果
+  'ver-bdhkgt.js', // 截云
+  'ver-caledo.js', // 镜匠
   'ver-meteo.js', // 陨星
   'ver-ju.js', // 矩
   'ver-glassb.js', // 真理
@@ -433,11 +436,7 @@ export const DIY_BORROW_CHARS = Object.freeze([
  * Operators in official data with no kit yet. A shop piece resolves to the generic kit and the 自选 gate omits
  * an owned pick until it has a kit. test/versions-keying.test.js fails once a listed operator gets one.
  */
-export const PENDING_KIT_CHARS = Object.freeze([
-  'char_4169_caledo', // 镜匠, V3_1_1 shop
-  'char_4078_bdhkgt', // 截云, V3_1_1 shop
-  'char_4152_morphs', // 莫菲丝, V3_1_1 owned 自选
-]);
+export const PENDING_KIT_CHARS = Object.freeze([]);
 
 /**
  * 自选 picks of another official version that still have no charId kit. Empty: 第一期 and V2_1's 25, and 规程·序列Ⅰ's

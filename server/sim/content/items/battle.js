@@ -857,7 +857,7 @@ const BY_BUFF = {
     if (!(sc > 0)) return;
     onDamageEnemies(S, u, (t, c) => {
       if (isProc(c.dmg)) return;
-      battle.dealDamage(u, t, { amount: u.s.atk * sc, type: 'true', tags: procTags('pegasus') });
+      battle.dealDamage(u, t, { amount: u.s.atk * sc, type: 'true', attackType: 'ADDITION', tags: procTags('pegasus') });
     });
   },
   // 不退者之盾 / 浓缩嗅盐 share this key. hp_ratio 0 cancels the CC list whenever the carrier is alive. A second

@@ -172,7 +172,18 @@ function resolveBurst(battle, source, target, el, credit) {
   }
   const enemy = target.isEnemyEntity;
   const c = enemy ? cfg.enemy : cfg.ally;
-  if (el === 'burn') {
+  if (el === 'rampage') {
+    // PRTS 元素: enemies gain 130 before each tick. Allies gain 50 for each attack during the burst.
+    const attacks = target.stats.attacks;
+    let amount = c.initial;
+    lock(c.duration, {
+      mods: { aspd: c.aspd }, interval: 1,
+      onTick: () => {
+        amount = Math.min(c.max, enemy ? amount + c.step : c.initial + (target.stats.attacks - attacks) * c.step);
+        hit(amount, enemy ? 'elemental' : 'true', { noSp: enemy, tags: [...tags, 'dot'] });
+      },
+    });
+  } else if (el === 'burn') {
     lock(c.duration, { mods: { resFlat: -c.resDown } });
     if (enemy) hit(c.elemDamage, 'elemental'); else hit(c.damage, c.type);
   } else if (el === 'neural') {

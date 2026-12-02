@@ -51,7 +51,7 @@ import { msg, dn } from '../../shared/i18n.js';
 import { onGiftTicker } from './botEmotes.js';
 import { previewContext } from './preview.js';
 import { deriveSeed } from '../sim/rng.js';
-import { commandMetaHandler, openSkillChangeDraft } from './bandCommands.js';
+import { commandBondOverrides, commandMetaHandler, openSkillChangeDraft } from './bandCommands.js';
 
 export const HOOKS = Object.freeze([
   'onRoundStart', 'onIncome', 'onPrepStart', 'onPrepEnd', 'onGain', 'onSold', 'onRefresh', 'onPrice', 'onBuy',
@@ -541,6 +541,11 @@ export function makeCtx(m, ps, source, hook, ev = null, preview = null) {
     shopLevel: () => ps.shop.level,
     bond: (id) => (ps.bonds[id] ? { ...ps.bonds[id] } : null),
     bonds: () => Object.fromEntries(Object.entries(ps.bonds).map(([k, v]) => [k, { ...v }])),
+    bondEffect: (id) => {
+      const rec = gd.raw.bonds?.[id];
+      const swapped = rec?.effectId && commandBondOverrides(ps)[rec.effectId];
+      return (swapped && gd.raw.effects?.[swapped]) || rec;
+    },
     bondActive: (id) => !!(ps.bonds[id] && ps.bonds[id].active),
     bondCount: (id) => (ps.bonds[id] ? ps.bonds[id].count : 0),
     layers: (id) => ps.layers[id] || 0,

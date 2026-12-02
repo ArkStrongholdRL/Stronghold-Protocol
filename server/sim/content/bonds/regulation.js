@@ -58,7 +58,7 @@ const SIRACUSA_STATUS = Object.freeze(['stun', 'fear', 'attract', 'cold', 'palsy
 // computes min + (max − min) · NextDouble() and floors it (FP.AsInt), so 1..5 are equally likely; 6 comes up only when
 // the float cast of NextDouble() rounds to 1 (about 3e-8), and 6 is E_NUM, not an element.
 // Torappu.ElementType: 1 SANITY 神经, 2 WATER 侵蚀, 3 FIRE 灼燃, 4 DARK 凋亡, 5 ANGER 狂躁 (6 is E_NUM, the count).
-// The engine has no 狂躁 gauge; necrosis stands in for it.
+// The launch replay corpus used necrosis for ANGER. December rooms use the 狂躁 gauge.
 const YAN_ELEMENTS = Object.freeze(['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']);
 
 let legacy = {};
@@ -178,8 +178,8 @@ const GIANT_SIT = 'kjerag:giant:sit';
  * Splash: sitting uses BlockEnemy.attack@ability_range_radius, awake uses PowerAttack.range_radius.
  * [ASSUMED] which radius belongs to which form; both forms splash (handbook).
  * FrozenBreak ×atk_scale then clears freeze, sitting only (handbook 覆雪坐定). The template itself has no mode check.
- * 神迹之声 is not run: spData is INCREASE_WITH_TIME initSp 10 / maxSp 18 / increment 1 (enemy_database,
- * omitted from the built record) and Attract.range_radius 1.5, but the attract buff's lifetime is only on the prefab.
+ * December 神迹之声 attaches AttractInRange during the B_Skill animation (5 s). The prefab disarms its
+ * owner and detaches acsgnt[attract] when the ability ends.
  */
 function giantKit(raw) {
   const tb = talentBb(raw);
@@ -217,6 +217,16 @@ function giantKit(raw) {
     install(battle, unit) {
       unit.motion = 'GROUND';
       sit(battle, unit);
+      const adjusted = S.gameData().config?.version?.id === 'act3autochess@V3_1_1';
+      const attract = adjusted && raw.skills?.find(s => s.prefabKey === 'Attract');
+      let sp = num(raw.sp?.initSp);
+      let castUntil = 0;
+      const affected = new Set();
+      battle.on('death', ({ unit: dead }) => {
+        if (dead !== unit) return;
+        for (const e of affected) if (e.findBuff('attract')?.source === unit) battle.removeStatus(e, 'attract');
+        affected.clear();
+      }, { owner: unit });
       battle.on('attack', (c) => {
         if (c.attacker === unit && !c.isSkill) unit.mem.kjeragQuiet = 0;
       }, { owner: unit });
@@ -229,6 +239,27 @@ function giantKit(raw) {
       }, { owner: unit });
       battle.on('tick', ({ dt }) => {
         if (!unit.alive) return;
+        if (attract) {
+          if (castUntil <= battle.time) {
+            affected.clear();
+            sp = Math.min(raw.sp.maxSp, sp + raw.sp.increment * dt);
+          }
+          if (unit.mem.kjeragMode === 'sit' && (sp >= attract.spCost || castUntil > battle.time)) {
+            const targets = battle.foesInRadius(unit.x, unit.y, attract.bb.range_radius, true);
+            if (targets.length && castUntil <= battle.time) {
+              sp -= attract.spCost;
+              castUntil = battle.time + 5;
+              unit.mem.kjeragQuiet = 0;
+              battle.addBuff(unit, { key: 'kjerag:voice', flags: { disarm: true }, duration: 5 });
+            }
+            if (castUntil > battle.time) {
+              for (const e of targets) if (!affected.has(e)) {
+                if (battle.applyStatus(e, 'attract', { source: unit, duration: castUntil - battle.time })) affected.add(e);
+              }
+              return;
+            }
+          }
+        }
         if (unit.mem.kjeragMode === 'sit') {
           unit.profile.splashRadius = sitSplash;
           unit.mem.kjeragQuiet = (unit.mem.kjeragQuiet || 0) + dt;
@@ -371,7 +402,8 @@ function installYan2(battle, pid, effectId, members) {
     const scale = scaled(bb, 'ex_atk_scale_base', 'ex_atk_scale_per_stack', S.bondLayers(battle, pid, 'yanShip'), 'ex_atk_scale_max');
     if (!(scale > 0)) return;
     const roll = Math.floor(battle.rng() * YAN_ELEMENTS.length);
-    const element = YAN_ELEMENTS[roll] || 'burn';
+    const element = roll === 4 && S.gameData().config?.version?.id === 'act3autochess@V3_1_1'
+      ? 'rampage' : YAN_ELEMENTS[roll];
     battle.dealElementDamage({ source: u, target: t, amount: scale * num(u.s.atk), element, tags: ['bond:yan'] });
   });
   if (!reached(battle, pid, 'yanShip', enemy.power_bond_char_cnt)) return;
@@ -1209,9 +1241,9 @@ export function arcaneRider(battle, ctx, bb) {
  */
 export function payKjeragIce(ctx) {
   if (!ctx || typeof ctx.bondActive !== 'function' || !ctx.bondActive('kjeragShip')) return 0;
-  const rec = ctx.data?.bonds?.kjeragShip ?? S.bondRecord('kjeragShip');
+  const rec = ctx.bondEffect?.('kjeragShip') ?? ctx.data?.bonds?.kjeragShip ?? S.bondRecord('kjeragShip');
   const effectId = rec?.effectId;
-  const p = S.buffParams(rec, K.reward) || (effectId ? S.buffParams(S.effectRecord(effectId), K.reward) : null);
+  const p = S.buffParams(rec, K.reward) || (effectId ? S.buffParams(ctx.data?.effects?.[effectId] ?? S.effectRecord(effectId), K.reward) : null);
   const step = Math.floor(num(p?.layer, 0));
   if (!p || !(step > 0)) return 0;
   const due = Math.floor(ctx.layers('kjeragShip') / step);

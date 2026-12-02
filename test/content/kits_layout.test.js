@@ -46,11 +46,14 @@ test('a stand-in kit file standin-<codename>.js registers the kit of that stand-
 });
 
 test('a 自选 kit file op-<codename>.js registers the kit of that owned-6★ pick (data/backups.json diy.ownedPool), every skill under `skills`', async () => {
-  const pool = BACKUPS.diy.ownedPool;
+  const dir = join(ROOT, 'data/versions/act3autochess-v3_1_1');
+  const adjusted = Object.fromEntries(['chess', 'backups'].map(k => [k, JSON.parse(readFileSync(join(dir, k + '.json'), 'utf8'))]));
+  const original = { chess: CHESS, backups: BACKUPS };
   for (const file of OPERATOR_KIT_FILES) {
     const m = /^op-([a-z0-9]+)\.js$/.exec(file);
     assert.ok(m, `${file}: name`);
-    const charId = pool.find((id) => id.replace(/^char_\d+_/, '') === m[1]);
+    const data = [original, adjusted].find(d => d.backups.diy.ownedPool.some(id => id.endsWith('_' + m[1])));
+    const charId = data?.backups.diy.ownedPool.find(id => id.endsWith('_' + m[1]));
     assert.ok(charId, `${file}: no owned-6★ pick with the code name ${m[1]}`);
     const mod = await import(`../../server/sim/content/kits/ops/${file}`);
     assert.deepEqual(Object.keys(mod.default), [charId], `${file}: default export`);
@@ -61,7 +64,7 @@ test('a 自选 kit file op-<codename>.js registers the kit of that owned-6★ pi
     // composed record and its def as the sim does (shared/diy.js diyRecord, simdata normalizeChess)
     for (const slot of ['chess_char_5_diy1_a', 'chess_char_6_diy1_a']) {
       for (const elite of [false, true]) {
-        const rec = diyRecord(slot, { charId, skillIndex: 0 }, { elite, data: { chess: CHESS, backups: BACKUPS } });
+        const rec = diyRecord(slot, { charId, skillIndex: 0 }, { elite, data });
         assert.ok(rec, `${file}: a legal pick of ${slot}`);
         const kit = mod.default[charId](rec.skill.bb, rec, normalizeChess(rec));
         assert.deepEqual(Object.keys(kit.skills || {}).sort(), rec.skills.map((s) => s.skillId).sort(), `${file}@${slot}${elite ? ' elite' : ''}: skills`);

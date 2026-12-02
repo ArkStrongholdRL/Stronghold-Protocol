@@ -73,7 +73,7 @@ function piece(id, bonds, o = {}) {
 }
 
 function fight(t, spec) {
-  const base = v3();
+  const base = spec.data ?? v3();
   const chess = { ...base.chess };
   const pieces = spec.pieces || [];
   for (const p of spec.pieces || []) {
@@ -2902,4 +2902,22 @@ describe('规程·序列Ⅰ bonds', { concurrency: 1 }, () => {
     assert.equal(h.unit('reg_mani').alive, true);
     h.invariants();
   });
+});
+
+test('December 不眠雪山 casts 神迹之声 at 14 SP and releases its targets after B_Skill', t => {
+  const adjusted = loadData(path.join(ROOT, 'data/versions/act3autochess-v3_1_1'), { log: QUIET });
+  const h = fight(t, { data: adjusted, bonds: { kjeragShip: bond(6) },
+    players: [{ playerId: 'p1', seat: 0, bondEffectOverrides: { bondeffect_kjerag: 'bondeffect_kjerag_2' } }],
+    pieces: [piece('dec_kj', ['kjeragShip'])] });
+  h.step();
+  const giant = h.b.allyUnits.find(u => u.defId === GIANT);
+  assert.ok(giant);
+  const foe = tank(h, [giant.tileR, giant.tileC]);
+  h.run(3.5);
+  assert.ok(!foe.findBuff('attract'));
+  h.run(0.6);
+  assert.ok(foe.findBuff('attract'));
+  assert.ok(giant.s.flags.disarm);
+  h.run(5);
+  assert.ok(!foe.findBuff('attract'));
 });

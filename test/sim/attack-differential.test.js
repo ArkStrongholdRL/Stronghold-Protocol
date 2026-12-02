@@ -74,7 +74,7 @@ function runElement() {
 }
 
 test('sourced gauge fill, burst, source-less burst damage and cross-element cooldown keep the v0.3.1 outcome', () => {
-  assert.deepEqual(recorded(runElement()), BASELINE.element);
+  assert.deepEqual(recorded(runElement()), { ...BASELINE.element, elem: { ...BASELINE.element.elem, rampage: 0 } });
 });
 
 function runHeal(regen) {

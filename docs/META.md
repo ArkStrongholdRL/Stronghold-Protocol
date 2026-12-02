@@ -1520,3 +1520,5 @@ Highest-layer selection considers stacking bonds only. See [official recordings]
 
 Covenant versions retain hidden permanent and temporary balances, highest-layer targeting, totals and helper
 ranking as recorded by PRTS. The existing covenant 余 strategy still skips `noStack` targets.
+
+休整期的 `ctx.bondEffect(id)` 读取当前玩家的策略替换后生效的盟约记录。12 月 2 日的谢拉格叠层奖励由该记录的 `bond_layer_added_reward_equip` 决定。

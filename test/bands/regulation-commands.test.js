@@ -19,8 +19,8 @@ import { popupView } from '../../public/js/ui/watchBonds.js';
 const data = loadData(fileURLToPath(new URL('../../data/versions/act3autochess-v3_1', import.meta.url)), { log: { warn() {} } });
 before(() => setGameData(data));
 after(() => setGameData(null));
-const setup = (t, band, round = 1) => {
-  const h = makeMatch({ data, mode: 'coop', humans: 2, bots: 0, fake: true, seed: 137, registry: createRegistry() }).start();
+const setup = (t, band, round = 1, versionData = data) => {
+  const h = makeMatch({ data: versionData, mode: 'coop', humans: 2, bots: 0, fake: true, seed: 137, registry: createRegistry() }).start();
   t.after(() => { assert.equal(h.m.errorCount, 0); h.m.dispose(); });
   // Command unit fixtures need named operators from every bond; the real draw is covered in bond-groups.test.js.
   h.m.disabledBonds = []; h.m.bannedChess = []; h.m.pool = new SharedPool(h.m.gd);
@@ -801,4 +801,23 @@ test('坚雷 on the receiver of a handed-out layer trait: the result audit allow
   };
   assert.equal(allowance(0), 40 * 2 + 20, 'two receivers × 40 + the own trait 20');
   assert.equal(allowance(9), 40 * 2 + 20 + 9 + 9, 'the raised operator: its own trait 29 and the received one 49');
+});
+
+test('December strategies use the adjusted effects in prep for the player who owns the command', t => {
+  const adjusted = loadData(fileURLToPath(new URL('../../data/versions/act3autochess-v3_1_1', import.meta.url)));
+  const { h, ps, view, use } = setup(t, 'band_iberia', 1, adjusted);
+  ps.shop.slots[0] = { kind: 'chess', id: normal(6) };
+  assert.equal(view().effectId, 'aceffect_band_84');
+  assert.equal(view().usesLeft, 2);
+  const funds = ps.funds;
+  assert.ok(use({ slot: 0 }).ok);
+  assert.equal(ps.funds, funds - 1);
+  assert.ok(adjusted.chess[ps.shop.slots[0].id].bonds.includes('iberiaShip'));
+  ps.bandId = 'band_kjerag2';
+  syncCommand(ps);
+  assert.equal(commandBondOverrides(ps).bondeffect_kjerag, 'bondeffect_kjerag_2');
+  next(ps, 4);
+  h.m.dispatch(ps, 'onPrepStart', {});
+  assert.ok(own(ps).some(p => adjusted.chess[p.id].name === '耶拉'));
+  assert.equal(ps.gd.startLp('band_bonus'), 18);
 });

@@ -71,7 +71,7 @@ export const MIN_DAMAGE_RATIO = 0.05;
 export const ELEMENT_GAUGE_MAX = 1000;
 export const ELEMENT_GAUGE_MAX_LEADER = 2000;
 /** Element names with a gauge on every unit. `necrosis` is a legacy spare gauge (凋亡 is `apoptosis`). */
-export const ELEMENTS = Object.freeze(['burn', 'neural', 'necrosis', 'apoptosis', 'erosion']);
+export const ELEMENTS = Object.freeze(['burn', 'neural', 'necrosis', 'apoptosis', 'erosion', 'rampage']);
 /**
  * Element bursts — official term table (gamedata_const termDescriptionDict):
  *   `ally` = an operator/summon hit by enemy damage (ba.dt.burning / neural / apoptosis / erosion),
@@ -103,13 +103,17 @@ export const ELEMENT = Object.freeze({
     ally: Object.freeze({ damage: 800, type: 'phys', defDown: 100, duration: 10 }),
     enemy: Object.freeze({ elemDamage: 5000, defDown: 120, duration: 8 }),
   }),
+  rampage: Object.freeze({
+    ally: Object.freeze({ duration: 15, aspd: 50, initial: 100, step: 50, max: 600 }),
+    enemy: Object.freeze({ duration: 15, aspd: 20, initial: 160, step: 130, max: 2110 }),
+  }),
   necrosis: Object.freeze({ dps: 100, duration: 12, atkDownPct: 0.2 }),
 });
 /**
  * Official element order (PRTS 元素: SANITY 1 神经, WATER 2 侵蚀, FIRE 3 灼燃, DARK 4 凋亡; the legacy `necrosis` last):
  * the tie-break of the "当前损伤元素" a unit shows — the fullest gauge, then the lower id (attack/element.js elementView).
  */
-export const ELEMENT_ORDER = Object.freeze(['neural', 'erosion', 'burn', 'apoptosis', 'necrosis']);
+export const ELEMENT_ORDER = Object.freeze(['neural', 'erosion', 'burn', 'apoptosis', 'rampage', 'necrosis']);
 /** 麻痹 (ba.palsy): each stack cancels one normal attack of an enemy; at most 3 stacks, lasts until consumed. */
 export const PALSY_MAX = 3;
 
