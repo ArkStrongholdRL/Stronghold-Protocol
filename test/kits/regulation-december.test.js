@@ -101,3 +101,20 @@ test('a deploying operator knocks out the S3 卡尔顿 on the destination tile',
   assert.equal(ghost.alive, false);
   assert.deepEqual([other.tileR, other.tileC], [ghost.tileR, ghost.tileC]);
 });
+
+for (const [form, gain] of [['a', 1], ['b', 2]]) {
+  test(`冻河 ${form} grants layers on each in-range defeat, with separate bond caps`, () => {
+    const active = { count: 3, active: true, tier: 1, layers: 0 };
+    const h = makeBattle({ data: new DataSource(data), autoFinish: false,
+      units: [{ chessId: 'chess_char_5_25_' + form, row: 9, col: 5 }],
+      bonds: { ursusShip: { ...active }, swiftShip: { ...active } } });
+    h.step();
+    h.b.kill(enemy(h, 0));
+    for (let kills = 0; kills <= 17; kills++) {
+      if (kills) h.b.kill(enemy(h));
+      const gains = h.result().perPlayer.p1.layerGains;
+      assert.equal(gains.ursusShip || 0, Math.min(kills, 16) * gain);
+      assert.equal(gains.swiftShip || 0, Math.min(kills, 8) * gain);
+    }
+  });
+}

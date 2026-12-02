@@ -558,8 +558,7 @@ export const REGULATION_INSTALLERS = {
       for (const it of list) {
         if (it.payload || !S.onField(it.unit)) continue;
         if (!inGarrisonRange(battle, it, victim)) continue;
-        it.cnt++;
-        if (it.cnt % Math.max(1, S.num(it.bb.kill_count, 1)) !== 0) continue;
+        // The in-range defeat event fires once per victim. Separate bond rows keep separate caps.
         fireRow(battle, it);
       }
     });

@@ -1304,6 +1304,7 @@ those content sets: 蒸汽之心's hammers per data object and the map-character
 自选 `op-*` kit (菲亚梅塔, 森蚺, 煌, 左乐, 涤火杰西卡, 林, 提丰, 娜仁图亚, 澄闪, 死芒, 伊芙利特, 淬羽赫默 — written for 自选 and
 reviewed as shop chess in §35.22.9), and 19 have a charId kit (`ops/ver-*.js`): 讯使, 梅, 远山, 狮蝎, 暴行, 布丁, 万顷, 暴雨, 锡兰, 芳汀, 极光, 槐琥, 海蒂, 蜜莓, 安哲拉,
 伊桑, 星源, 桑葚, 亚叶. The pinned split counts those 31 charId kits as `op` (own 46, tier 19, op 31, pending 0).
+The in-range enemy defeat garrison fires once for each enemy defeated in range. Each bond row applies its own per-battle cap.
 V3_1_1 resolves 镜匠 and 截云 by shop charId and 莫菲丝 by her owned 自选 selection. 镜匠 can cause 狂躁 on either side. Its 15-second burst grants attack speed and deals periodic damage according to the target side (official terms ba.dt.rampage and ba.dt.rampage2).
 V2_1 reuses no id for another operator: its 116 normal
 records (the 115 shop chess and 盟约·辅助干员) all keep their own kit. `test/versions-keying.test.js` checks every data directory
