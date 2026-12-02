@@ -2921,3 +2921,28 @@ test('December 不眠雪山 casts 神迹之声 at 14 SP and releases its targets
   h.run(5);
   assert.ok(!foe.findBuff('attract'));
 });
+
+test('December 裁度 overrides the six-member bond with a 65% roll and a 1400 true damage pulse', t => {
+  const data = loadData(path.join(ROOT, 'data/versions/act3autochess-v3_1_1'), { log: QUIET });
+  const h = fight(t, { data, bonds: { siracusaShip: bond(6) },
+    players: [{ playerId: 'p1', seat: 0, bondEffectOverrides: { bondeffect_siracusa: 'bondeffect_siracusa_2' } }],
+    pieces: [piece('dec_sir', ['siracusaShip'])] });
+  h.step();
+  const source = h.unit('dec_sir'), target = tank(h, [9, 8]);
+  const rng = h.b.rng;
+  let roll = 0.65;
+  h.b.rng = Object.assign(() => roll, rng);
+  const hit = () => h.b.dealDamage({ source, target, amount: 10, type: 'phys', canDodge: false });
+  hit();
+  assert.equal(abnormal(target), false);
+  roll = 0.64;
+  hit();
+  assert.equal(abnormal(target), true);
+  h.b.rng = rng;
+  const neighbour = tank(h, [9, 9]);
+  h.b.applyStatus(neighbour, 'stun', { duration: 5, source: null });
+  h.b.applyStatus(neighbour, 'cold', { duration: 5, source: null });
+  const hp = neighbour.hp;
+  h.run(1.1);
+  close(hp - neighbour.hp, 1400, 'two distinct statuses trigger the December pulse');
+});

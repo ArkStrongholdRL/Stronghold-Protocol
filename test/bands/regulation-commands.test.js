@@ -816,8 +816,12 @@ test('December strategies use the adjusted effects in prep for the player who ow
   ps.bandId = 'band_kjerag2';
   syncCommand(ps);
   assert.equal(commandBondOverrides(ps).bondeffect_kjerag, 'bondeffect_kjerag_2');
-  next(ps, 4);
-  h.m.dispatch(ps, 'onPrepStart', {});
-  assert.ok(own(ps).some(p => adjusted.chess[p.id].name === '耶拉'));
+  for (let round = 2; round <= 14; round++) {
+    next(ps, round);
+    h.m.dispatch(ps, 'onPrepStart', {});
+    const reward = own(ps).find(p => adjusted.chess[p.id].name === '耶拉');
+    assert.equal(!!reward, [4, 7, 10, 13].includes(round), `耶拉 in round ${round}`);
+    if (reward) ps.sell(reward.uid);
+  }
   assert.equal(ps.gd.startLp('band_bonus'), 18);
 });

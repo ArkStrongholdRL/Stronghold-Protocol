@@ -224,7 +224,9 @@ export const UPDATE_LOG = Object.freeze({
         { id: 'passbook', name: N_('装备'), kind: 'item', ids: ['chess_item_3_15_e_a'] },
       ] },
       { id: 'operators', name: N_('干员'), icon: 'rook', kind: 'chess',
-        added: ['chess_char_1_20_a', 'chess_char_2_24_a', 'chess_char_3_27_a'], rotated: [['char_4221_ju', '矩'], ['char_455_nothin', '乌有']], groups: [
+        added: ['chess_char_1_20_a', 'chess_char_2_24_a', 'chess_char_3_27_a'],
+        rotated: [['char_4221_ju', '矩'], ['char_455_nothin', '乌有']], // i18n-ignore (game names)
+        groups: [
           { id: 'members', name: N_('所属盟约'), kind: 'chess', ids: [
             'chess_char_4_10_a', 'chess_char_6_06_a', 'chess_char_5_18_a', 'chess_char_2_22_a', 'chess_char_1_18_a',
             'chess_char_1_03_a', 'chess_char_3_09_a', 'chess_char_2_20_a', 'chess_char_4_07_a', 'chess_char_4_09_a',
