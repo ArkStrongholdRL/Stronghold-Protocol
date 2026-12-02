@@ -118,3 +118,14 @@ for (const [form, gain] of [['a', 1], ['b', 2]]) {
     }
   });
 }
+
+test('莫菲丝 S1 deals its arts damage to a sleeping enemy in range', () => {
+  const h = field({ diy: { slot: 6, charId: 'char_4152_morphs', skillIndex: 0 } });
+  const u = h.unit(1), foe = enemy(h);
+  h.step();
+  h.b.applyStatus(foe, 'sleep', { duration: 10, source: u });
+  const hp = foe.hp;
+  u.skill.gainSp(999, 'test');
+  assert.ok(h.runUntil(() => foe.hp < hp, 2), 'S1 casts when the only target is asleep');
+  assert.ok(foe.findBuff('sleep'));
+});

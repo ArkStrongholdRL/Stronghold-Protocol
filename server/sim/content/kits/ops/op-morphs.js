@@ -14,7 +14,7 @@ const liveGhosts = unit => unit.mem.morphsGhosts.filter(up);
 const ownKeys = unit => new Set(absoluteRangeKeys(unit.liveRangeGrid ?? unit.rangeGrid, unit.tileR, unit.tileC, unit.dir, 0));
 const casting = (unit, id) => unit.skill?.active && unit.skill.id === id;
 const arts = (battle, unit, target, scale, tag) => battle.dealDamage({ source: unit, target, type: 'arts',
-  amount: unit.s.atk * scale, isSkill: true, ignoreSleep: tag === S3, tags: [tag] });
+  amount: unit.s.atk * scale, isSkill: true, ignoreSleep: tag === S1 || tag === S3, tags: [tag] });
 
 function morphs(_bb, chess, def) {
   const summon = talentBb(chess, 0), waltz = talentBb(chess, 1);
@@ -63,7 +63,7 @@ function morphs(_bb, chess, def) {
       const scale = bb.base_atk_scale * (1 + unit.mem.morphsStars * bb.extra_atk_scale);
       unit.mem.morphsStars = 0;
       const keys = ownKeys(unit);
-      for (const foe of battle.enemiesInKeys([...keys], unit, { canHitFly: true })) arts(battle, unit, foe, scale, S1);
+      for (const foe of battle.enemiesInKeys([...keys], unit, { canHitFly: true, hitSleep: true })) arts(battle, unit, foe, scale, S1);
       for (const ghost of liveGhosts(unit)) if (keys.has(ghost.tileR * COLS + ghost.tileC)) arts(battle, unit, ghost, scale, S1);
     } };
     if (id === S2) return { kind: 'duration', duration: rec.duration,
@@ -86,6 +86,10 @@ function morphs(_bb, chess, def) {
   });
 
   return { skills, skill, install(battle, unit) {
+    if (unit.skill?.id === S1) {
+      const sleeping = { canHitFly: true, hitSleep: true, skipEnemy: foe => !foe.s.flags.sleep };
+      unit.skill.addTriggerRange(() => [{ keys: [...ownKeys(unit)], profile: sleeping }]);
+    }
     unit.mem.morphsStars = 0;
     unit.mem.morphsGhosts = [];
     const marks = new WeakMap(), dreams = new Map();
