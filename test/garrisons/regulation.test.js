@@ -26,10 +26,10 @@ after(() => setGameData(null));
 
 const handItems = (ps) => [...ps.hand, ...ps.temp].filter((p) => p && p.kind === 'item');
 
-function setup(seed = 70, mode = 'solo', difficulty = 'FUNNY') {
+function setup(seed = 70, mode = 'solo', difficulty = 'FUNNY', data = RAW) {
   // 规程 has no mode_single_normal. mode_single_funny is the solo table modeIdFor('solo', 'FUNNY') names,
   // and its level-1 shop is still 3 chess + 1 item. band_bldsk is not in this season; band_sarkazb is, and has no buffs.
-  const h = makeMatch({ mode, difficulty, seed, registry: REG, fake: true, data: RAW }).start();
+  const h = makeMatch({ mode, difficulty, seed, registry: REG, fake: true, data }).start();
   h.toPrep(1, { band: 'band_sarkazb' });
   const m = h.m;
   const ps = h.ps('p_0');
@@ -499,6 +499,24 @@ test('SERVER_ADD_BOND_BOARD_SELL_PRICE: every on-board price, capped by max', ()
   s.prepEnd();
   assert.equal(s.L('iberiaShip'), 12);
   assert.equal(s.L('arcaneShip'), 0);
+});
+
+test('December 棘刺 pays each active bond separately up to the form cap', () => {
+  const data = getVersionData('act3autochess@V3_1_1', { log: QUIET });
+  for (const [form, cap] of [['a', 16], ['b', 32]]) {
+    const s = setup(70, 'solo', 'FUNNY', data);
+    const carrier = give(s.m, s.ps, 'chess_char_5_04_' + form, 'board', [10, 4]);
+    carrier.meta.sellPrice = 40;
+    s.activate('arcaneShip');
+    s.prepEnd();
+    assert.equal(s.L('arcaneShip'), cap);
+    assert.equal(s.L('iberiaShip'), 0);
+    s.activate('iberiaShip');
+    s.prepEnd();
+    assert.equal(s.L('arcaneShip'), cap * 2);
+    assert.equal(s.L('iberiaShip'), cap);
+    s.m.dispose();
+  }
 });
 
 test('SERVER_ADD_BOND_POSITION_COUNT_SELL_PRICE: an empty front still pays the carrier; the front pays its own bonds', () => {

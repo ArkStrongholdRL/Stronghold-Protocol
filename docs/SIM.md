@@ -1306,6 +1306,7 @@ reviewed as shop chess in §35.22.9), and 19 have a charId kit (`ops/ver-*.js`):
 伊桑, 星源, 桑葚, 亚叶. The pinned split counts those 31 charId kits as `op` (own 46, tier 19, op 31, pending 0).
 The in-range enemy defeat garrison fires once for each enemy defeated in range. Each bond row applies its own per-battle cap.
 V3_1_1 resolves 镜匠 and 截云 by shop charId and 莫菲丝 by her owned 自选 selection. Her S1 can trigger on a sleeping enemy and deal arts damage to it. 镜匠 can cause 狂躁 on either side. Its 15-second burst grants attack speed and deals periodic damage according to the target side (official terms ba.dt.rampage and ba.dt.rampage2).
+天马之耀的额外真实伤害属于 ADDITION。奥术与天马之耀各自从原始命中追加一次伤害，追加命中不会再次触发天马之耀。
 V2_1 reuses no id for another operator: its 116 normal
 records (the 115 shop chess and 盟约·辅助干员) all keep their own kit. `test/versions-keying.test.js` checks every data directory
 (`data/`, each `data/versions/*/`, and `SP_VERSION_DATA_DIRS`): each chess resolves to a kit of its own charId or is

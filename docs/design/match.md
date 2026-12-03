@@ -498,6 +498,10 @@ and pinned `garrison_84_a/b` (`SERVER_PREP_START`, `SERVER_UPGRADE_SELF_EQUIP`).
 it shows upgraded equipment in storage being re-equipped, with the player's explanation of automatic removal.
 [ASSUMED, existing] Upgrade target precedence (`upgradeChessId`, then `goldenId`) and no second stock copy are unchanged.
 
+### 棘刺的休整期特质
+
+12 月 2 日版棘刺在场时，休整期结束按己方场上棋子的总售价给已激活的【伊比利亚】和【奥术】分别叠层。每项普通最多 16 层，精锐最多 32 层。
+
 ### 冻河的击倒叠层
 
 规程·序列Ⅰ中，冻河范围内每倒下一名敌人，为已激活的【乌萨斯】和【迅捷】分别叠层，普通 +1、精锐 +2。12 月 2 日版每场上限分别为 16 / 32 和 8 / 16。

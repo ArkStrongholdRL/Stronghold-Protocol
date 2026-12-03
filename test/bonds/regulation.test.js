@@ -2918,8 +2918,16 @@ test('December 不眠雪山 casts 神迹之声 at 14 SP and releases its targets
   h.run(0.6);
   assert.ok(foe.findBuff('attract'));
   assert.ok(giant.s.flags.disarm);
-  h.run(5);
+  h.run(2);
+  const late = tank(h, [giant.tileR, giant.tileC]);
+  h.run(0.1);
+  assert.ok(late.findBuff('attract'));
+  h.run(2.9);
+  assert.ok(!late.findBuff('attract'));
   assert.ok(!foe.findBuff('attract'));
+  assert.ok(h.runUntil(() => !!foe.findBuff('attract'), 16), 'the giant can cast again');
+  h.b.kill(giant);
+  assert.ok(!foe.findBuff('attract'), 'the pull ends when the caster dies');
 });
 
 test('December 裁度 overrides the six-member bond with a 65% roll and a 1400 true damage pulse', t => {

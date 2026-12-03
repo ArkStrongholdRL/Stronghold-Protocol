@@ -856,7 +856,7 @@ const BY_BUFF = {
     if (regen) S.stat('regen', { hpRegenRatio: regen });
     if (!(sc > 0)) return;
     onDamageEnemies(S, u, (t, c) => {
-      if (isProc(c.dmg)) return;
+      if (isProc(c.dmg) || damageAttackType(c.dmg) === 'ADDITION') return;
       battle.dealDamage(u, t, { amount: u.s.atk * sc, type: 'true', attackType: 'ADDITION', tags: procTags('pegasus') });
     });
   },
