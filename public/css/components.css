@@ -1095,14 +1095,6 @@
 .plugin-settings .combo__btn { min-height: max(.36rem, 32px); }
 .plugin-settings input[aria-invalid="true"] { border-color: var(--orange); }
 
-/* Local recording disclosure stays available on every game screen. */
-.trajectory-notice-entry {
-  position: fixed; right: max(12px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom)); z-index: var(--z-conn);
-  padding: 5px 9px; border: 1px solid #4c7566; border-radius: 4px;
-  background: #111c18; color: #bcebd8; font: inherit; font-size: 12px;
-}
-
 /* Client-declared LLM control, separate from the engine AI teammate marker. */
 .player-controller { display: inline-flex; align-items: center; flex: none; gap: .04rem; padding: .02rem .05rem; margin-left: .05rem; border: 1px solid var(--mint-700); color: var(--mint-400); background: var(--mint-a10); font: 600 max(.1rem, calc(9px * var(--sp-ui, 1)))/1.3 var(--font-mono); white-space: nowrap; vertical-align: middle; letter-spacing: 0; }
 /* ---- official versions (DESIGN §35.23): the tag (ui/pluginTag.js VersionTag), the lobby chip and the picker

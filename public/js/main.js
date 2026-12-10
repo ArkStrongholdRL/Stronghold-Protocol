@@ -55,6 +55,7 @@ import { LobbyScreen, rememberRoom, parseRoomParam, joinKnown } from './screens/
 import { RoomScreen, TrustedNotice } from './screens/room.js';
 import { GameScreen } from './screens/game.js';
 import { preloadBootArt } from './ui/protocolBoot.js';
+import { warmFieldRenderer } from './ui/fieldHost.js';
 import { audio, installAudio } from './audio.js';
 import { installLobbyMedia } from './ui/lobbyMedia.js';
 import { settingsStore } from './ui/settings.js';
@@ -331,9 +332,15 @@ function wireNet() {
 
   // Entering (title → lobby) while already online also needs the deep-link join.
   store.subscribe((s, prev) => {
-    if (s.session.entered && !prev.session.entered) schedulePendingJoin();
+    if (s.session.entered && !prev.session.entered) {
+      schedulePendingJoin();
+      warmFieldRenderer();
+    }
     // in a room (co-op or solo, also a resumed one) a match is near: its data starts downloading
-    if (s.room && !prev.room) warmGameData();
+    if (s.room && !prev.room) {
+      warmGameData();
+      warmFieldRenderer();
+    }
     // the match on screen is over (left, closed, kicked, a new session): a rehearsal task of it is dead, and the frame
     // that cancels it may never arrive (a disposed match sends nothing) — the page stops what it is running itself
     if (selectRoute(prev) === 'game' && selectRoute(s) !== 'game') rehearsal?.clear();
@@ -522,7 +529,9 @@ async function boot() {
   const langReady = initLang().catch((err) => console.warn('[app] language setup failed', err));
   await Promise.all([waitForFonts(1200), connectWhenReady, langReady]);
   const root = document.getElementById('app');
+  document.getElementById('site-summary')?.remove();
   render(html`<${App} />`, root);
+  if (entered) warmFieldRenderer();
 
   const splash = document.getElementById('boot');
   if (splash) {

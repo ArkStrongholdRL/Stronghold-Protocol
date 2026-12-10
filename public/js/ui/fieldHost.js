@@ -17,6 +17,21 @@ import { settingsStore } from './settings.js';
 import { importedThemeDocumentBlob, onThemeCues } from '../uiTheme.js';
 
 const LOAD_TIMEOUT_MS = 12000;
+
+let pendingRenderer;
+function loadFieldRenderer() {
+  return pendingRenderer ??= import('../render/app.js').catch(error => {
+    pendingRenderer = null;
+    throw error;
+  });
+}
+
+export function warmFieldRenderer() {
+  if (renderPref() === 'fallback') return;
+  void loadFieldRenderer().catch(() => {});
+  void import('../render/app/pixi.js').then(({ ensurePixi }) => ensurePixi()).catch(() => {});
+}
+
 // [ASSUMED] Two automatic retries; keep the existing two event retries available for a later network/tab recovery.
 const RECOVERY_DELAYS_MS = [2000, 8000];
 const EVENT_RETRY_LIMIT = 2;
@@ -263,6 +278,7 @@ export async function mountFieldView(host, { signal } = {}) {
     try {
       checkActive(controller.signal);
       // the shared asset store (public/js/assets.js) keeps its Spine cache across remounts (next match, reconnect)
+      warmFieldRenderer();
       const am = await withTimeout(import('../assets.js'), LOAD_TIMEOUT_MS, 'asset store import', controller.signal).catch(() => {
         checkActive(controller.signal);
         return null;
@@ -272,7 +288,7 @@ export async function mountFieldView(host, { signal } = {}) {
         opts.assets = am.assets;
         seedAssets(am.assets);
       }
-      const mod = await withTimeout(import('../render/app.js'), LOAD_TIMEOUT_MS, 'render engine import', controller.signal);
+      const mod = await withTimeout(loadFieldRenderer(), LOAD_TIMEOUT_MS, 'render engine import', controller.signal);
       checkActive(controller.signal);
       if (typeof mod?.createFieldView !== 'function') throw new Error('createFieldView missing');
       // A factory that ignores cancellation still belongs to this attempt when it eventually returns.

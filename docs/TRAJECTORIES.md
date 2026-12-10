@@ -21,10 +21,9 @@ working directory. The recommended `.cache/` location is already ignored by Git.
 Use this on a server whose participants know their games are being collected.
 There is no upload, browser download endpoint, replay player or automatic cleanup.
 When enabled, `/trajectory-policy` advertises recording without revealing storage paths.
-The browser shows a recording disclosure once per tab session and notice version,
-with a persistent “采集与隐私” entry. It explains identifiers, teammate public
+The browser shows a recording disclosure once per browser and notice version. It explains identifiers, teammate public
 information, research/training use, administrator access and deletion requests.
-Acknowledgement is session-local UI state, not server-enforced consent or proof
+Acknowledgement is browser-local UI state, not server-enforced consent or proof
 of anonymization. Direct protocol clients can bypass it. There is no opt-out
 play mode on this recording server; unwilling visitors should not start a match.
 The operator copies selected files from that directory and manages retention.

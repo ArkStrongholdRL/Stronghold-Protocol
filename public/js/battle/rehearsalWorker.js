@@ -17,11 +17,10 @@
 // answered as an error and the server runs the candidates itself. The page drops a task the server no longer waits for
 // by terminating this worker (battle/rehearsal.js), so a stale simulation never holds it.
 
-// The simulation modules are loaded the way the page loads them (`/sim/` is served from server/sim/, so it is no
-// public/ path a static import could resolve — public/js/battle/runner.js imports them dynamically too).
-const { createBattleFromSpec } = await import('/sim/spec.js');
-const { DataSource, setSimData } = await import('/sim/simdata.js');
-const { RehearsalRun } = await import('/sim/rehearsal.js');
+import { loadNativeSim } from './nativeSim.js';
+
+// The page and rehearsal Worker can reuse the same downloaded engine bundle.
+const { spec: { createBattleFromSpec }, simdata: { DataSource, setSimData }, rehearsal: { RehearsalRun } } = await loadNativeSim();
 
 /** The page's simulation data as a DataSource (null before the data frame arrives). */
 let ds = null;

@@ -2900,5 +2900,8 @@
   "不愿参与请勿开始对局。主动离开对局会停止此席位的新增轨迹；断线重连期间可能保留托管状态。": "Do not start a match if you do not wish to participate. Permanently leaving a match stops new trajectory records for your seat; disconnections may include autoplay state.",
   "删除请求请联系服务器管理员，并提供代号和大致对局时间；不要提供登录令牌。": "For deletion requests, contact the server administrator with your callsign and approximate match time. Do not provide login tokens.",
   "LLM 控制（客户端声明）": "LLM-controlled (client-declared)",
-  "本局曾由 LLM 控制": "LLM controlled this seat during the match"
+  "本局曾由 LLM 控制": "LLM controlled this seat during the match",
+  "清除缓存素材": "Clear cached assets",
+  "删除这个浏览器中的导入素材和自动缓存；需要时会重新下载，不会影响服务器。": "Delete imported assets and automatic caches in this browser. Assets can be downloaded again when needed; the server is not changed.",
+  "游戏介绍": "About the game"
 }

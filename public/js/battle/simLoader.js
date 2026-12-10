@@ -32,9 +32,6 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
   // already be in it when a vanilla simulation starts, or be adopted while this load is in flight (content.js).
   // `original()` is checked around every retrieval, so either case falls back to fetching — the behaviour before reuse.
   const original = typeof reuse === 'function' && typeof reuseOwner === 'function' ? () => reuseOwner() === null : null;
-  const [spec, simdata, support] = await Promise.all([
-    import(`${base}spec.js`), import(`${base}simdata.js`), import(`${base}content/support/index.js`),
-  ]);
   const fetchOnce = async (n) => {
     try {
       const res = await fetchFn(`${dataBase}${n}.json`, { cache: 'no-cache' });
@@ -65,15 +62,23 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
   // and item behaviour by charId / effectId (support isVersionData reads config.version) like the version host does.
   // The default data and plugin sets carry no config.version: their raw stays without `config`, as before.
   if (data?.config?.version && typeof data.config.version === 'object') raw.config = deepFreeze({ version: structuredClone(data.config.version) });
+  const hasTraits = Object.values(raw.garrisons ?? {}).some(g => g.operatorTrait);
+  // Script and trait runtimes mutate verified source-module singletons. Use the packaged
+  // engine only for official games whose modules are independent of those runtimes.
+  const native = base === '/sim/' && !scripts.length && !deferScripts && !hasTraits && (!cs || raw.config?.version)
+    ? await (await import('./nativeSim.js')).loadNativeSim() : null;
+  const [spec, simdata, support] = native ? [native.spec, native.simdata, native.support] : await Promise.all([
+    import(`${base}spec.js`), import(`${base}simdata.js`), import(`${base}content/support/index.js`),
+  ]);
   simdata.setSimData(raw);
   if (typeof support.setGameData === 'function') support.setGameData(null); // re-read through the injected data
-  await installSimBounds(base, raw, data ? bounds : undefined);
+  await installSimBounds(base, raw, data ? bounds : undefined, native?.bounds);
   if (!deferScripts && scripts.length) {
     const sdkUrl = /^file:/i.test(base) ? new URL('../../shared/plugins/sdk.js',base).href : new URL('/shared/plugins/sdk.js',globalThis.location.href).href;
     const {loadScripts} = await import(new URL('scriptLoad.js',sdkUrl).href);
     await loadScripts(scripts,{hashInput,sdkUrl,extensionsUrl:base+'content/extensions.js',cs,nativeVerified});
   } else if (loadedScripts) (await import(base+'content/extensions.js')).resetExtensions();
-  if (Object.values(raw.garrisons ?? {}).some(g => g.operatorTrait) || loadedTraits) {
+  if (hasTraits || loadedTraits) {
     if (/^file:/i.test(base)) {
       const { installServerOperatorTraits } = await import(new URL('../../../server/plugins/operatorTraits.js', import.meta.url).href);
       await installServerOperatorTraits(raw, base);
@@ -91,7 +96,7 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
         traitInstaller = installOperatorTraits;
       }
     }
-    loadedTraits = Object.values(raw.garrisons ?? {}).some(g => g.operatorTrait);
+    loadedTraits = hasTraits;
   }
   loadedScripts = !deferScripts && scripts.length > 0;
   return { spec, ds: new simdata.DataSource(raw, null), cs, raw };
@@ -105,9 +110,8 @@ export async function loadBrowserSim({ base = '/sim/', dataBase = '/data/', fetc
  * never on a scan of its own tables (a bomb would raise its own cap). `bounds` undefined: the original content.
  * @param {string} base @param {Record<string, any>} raw @param {any} [bounds]
  */
-async function installSimBounds(base, raw, bounds) {
-  let boundsMod;
-  try {
+async function installSimBounds(base, raw, bounds, boundsMod) {
+  if (!boundsMod) try {
     const spec = /^https?:|^file:/i.test(String(base))
       ? new URL('../../shared/plugins/officialBounds.js', base).href
       : '/shared/plugins/officialBounds.js';
