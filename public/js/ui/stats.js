@@ -53,6 +53,7 @@
 // Pure logic, no Preact / DOM: Node-testable (test/ui/stats.test.js); localStorage is touched only by loadStats /
 // saveStats / their helpers.
 
+import { normalizeController } from '../../../shared/playerController.js';
 import { PHASE } from '../../../shared/constants.js';
 import { sanitizeName } from './playerName.js';
 import { DEFAULT_VERSION, versionById } from '../../../shared/versions.js';
@@ -203,6 +204,7 @@ export function recordId(res, myId) {
  */
 function normalizePlayerRow(raw, quit = false) {
   const p = isObj(raw) ? raw : {};
+  const controller = normalizeController(p.controller, bool(p.isBot));
   // the page and the replay read the title record from the game data by id: the sent texts are not kept
   const title = isObj(p.title) && str(p.title.id) ? { id: str(p.title.id) } : null;
   const lineup = (Array.isArray(p.lineup) ? p.lineup : []).filter(isObj).slice(0, MAX_LINEUP).map((u) => {
@@ -227,6 +229,8 @@ function normalizePlayerRow(raw, quit = false) {
     seat: int(p.seat, 0),
     name: str(p.name, MAX_NAME) || '',
     isBot: bool(p.isBot),
+    controller,
+    llmUsed: controller.kind !== 'bot' && (controller.kind === 'llm' || p.llmUsed === true),
     ...(Number.isInteger(p.aiTakeoverRound) && p.aiTakeoverRound >= 1 ? { aiTakeoverRound: p.aiTakeoverRound } : {}),
     left: bool(p.left),
     alive: bool(p.alive, true),
@@ -312,7 +316,8 @@ export function normalizeRecord(raw) {
 export const MIGRATIONS = {
   1: (stats) => ({ v: 2, records: (Array.isArray(stats.records) ? stats.records : []).map((r) => (isObj(r) ? { ...r, content: null } : r)) }),
   // 2 → 3 (0.3.2, DESIGN §35.23): records name another official version (`version`); one without played 第二期下半 —
-  // nothing to rewrite, the version keeps an older build from stripping the field
+  // nothing to rewrite, the version keeps an older build from stripping the field. This fork also retains
+  // declared controller metadata in v3; normalizeRecord defaults older player rows to unknown.
   2: (stats) => ({ v: 3, records: Array.isArray(stats.records) ? stats.records : [] }),
 };
 
@@ -412,7 +417,7 @@ export function compactRecord(rec) {
   for (const k of COMPACT_FRAME) if (rec[k] != null) out[k] = rec[k];
   out.compact = true;
   out.players = self ? [{
-    playerId: self.playerId, seat: self.seat, alive: self.alive, victory: self.victory, roundsPassed: self.roundsPassed,
+    playerId: self.playerId, seat: self.seat, controller: self.controller, llmUsed: self.llmUsed, alive: self.alive, victory: self.victory, roundsPassed: self.roundsPassed,
     eliminatedRound: self.eliminatedRound, bandId: self.bandId, title: self.title, left: self.left, stats: self.stats,
     ...(Number.isInteger(self.aiTakeoverRound) ? { aiTakeoverRound: self.aiTakeoverRound } : {}),
     trophies: self.trophies,
@@ -642,7 +647,7 @@ export function buildQuitRecord(state, ctx = {}) {
     // the room's version, else the frames' (m.public `version`; absent = 第二期下半, as versions.js matchFrameVersion)
     version: state.room ? state.room.version ?? null : str(pub.version) ?? null,
     players: [{
-      playerId: myId, seat: row.seat, name: row.name, isBot: false, left: true, alive, victory: false, roundsPassed,
+      playerId: myId, seat: row.seat, name: row.name, isBot: false, controller: row.controller, llmUsed: row.llmUsed, left: true, alive, victory: false, roundsPassed,
       ...(Number.isInteger(row.aiTakeoverRound) ? { aiTakeoverRound: row.aiTakeoverRound } : {}),
       eliminatedRound: alive ? null : live.aliveRound, lp: row.lp, bandId: row.bandId,
     }],

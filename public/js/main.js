@@ -44,6 +44,7 @@ import { render } from '../vendor/preact.module.js';
 import { useErrorBoundary } from '../vendor/hooks.module.js';
 import { html, UiHosts, Button, MicroLabel, closeAllDialogs } from './ui/components.js';
 import { ConnectionBanner } from './ui/connBanner.js';
+import { TrajectoryNotice } from './ui/trajectoryNotice.js';
 import { ToastHost, toast, toastError, describeError } from './ui/toasts.js';
 import { net, identity, NetError } from './net.js';
 import { store, useStore, emptyMatch, selectRoute, sessionResetNotice, isSpectating } from './store.js';
@@ -393,6 +394,7 @@ function App() {
     <div class="app-bg" aria-hidden="true"></div>
     <${TrustedNotice} />
     <${ConnectionBanner} />
+    <${TrajectoryNotice} />
     <${ToastHost} />
     <${UiHosts} />
     <${GuideHost} />
