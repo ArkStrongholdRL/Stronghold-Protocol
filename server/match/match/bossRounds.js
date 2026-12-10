@@ -119,7 +119,9 @@ export class MatchBoss {
         // leader "扣除目标生命" effects (boss_7 Doom, 斥退 …: server/sim/content/bosses.js lpLoss) hit the team pool
         battle.on('lpLoss', (ctx) => this._teamLpLoss(ctx && ctx.amount), { priority: -1000, owner: 'match' });
       } catch (e) { this.reportError('boss leak hook', e); }
-      return { fieldId, kind: hidden ? 'hidden' : 'boss', players: g.map((p) => p.playerId), battle, live: true };
+      const field = { fieldId, kind: bopts.kind, players: g.map((p) => p.playerId), battle, live: true };
+      this.trajectory?.beginField(field, inputs);
+      return field;
     });
     this.overtimeApplied = 0;
     // HUD: the boss level's countdown (maxPlayTime, 120 real s — the battle goes on past it) and the moment the
@@ -165,6 +167,7 @@ export class MatchBoss {
       // nobody to simulate on a client: the server runs every boss field (FieldRunner, no streaming)
       this.fields = recs;
       for (const f of recs) {
+        this.trajectory?.beginField(f, f.spec.players);
         f.mode = 'server';
         // a CreditPool with nothing acknowledged credits everything; it counts this field's damage for b.pool `acked`
         f.credit = new CreditPool(pool);
@@ -566,10 +569,13 @@ export class MatchBoss {
     this._stopClientCombat();
     // the end condition the server registered first decides (client-side combat: _endFinal — pool 0 → victory, team LP 0
     // → defeat); a boss field's final result may never turn a defeat into a victory (user playtest #6 item 5)
+    const opening = this.trajectory ? new Map(this.order.map(ps =>
+      [ps.playerId, { lpBefore: ps.lp, layersBefore: { ...ps.layers } }])) : null;
     const victory = this._finalEnding ? this._finalEnding === 'cleared' : this.bossPool.hp <= 0;
     for (const f of this.fields) {
       const res = resultOf(f);
       this._collectSimErrors(f, res);
+      this.trajectory?.finishField(f, res);
       f.live = false;
       for (const pid of f.players) {
         const pp = res.perPlayer && res.perPlayer[pid];
@@ -601,6 +607,9 @@ export class MatchBoss {
       }
     }
     this._syncTeamLp();
+    if (opening) for (const ps of this.order) this.trajectory.settleSeat(ps, {
+      ...opening.get(ps.playerId), lpCharged: null,
+    });
     this.deadline = 0;
     this.overtimeAt = 0;
     this.markPublic();

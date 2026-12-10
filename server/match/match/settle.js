@@ -40,6 +40,8 @@ export class MatchSettle {
       const counted = (r.leaked || []).filter((l) => l && l.counted !== false).length;
       const loss = uniteRan && plan.leakers.includes(ps) ? Math.min(cap, survivors.get(ps.playerId) || 0) : Math.min(cap, counted);
       if (this.uniteResultView) this.uniteResultView.losses[ps.playerId] = loss;
+      const lpBefore = ps.lp;
+      const layersBefore = this.trajectory ? { ...ps.layers } : null;
       ps.lp -= loss;
       ps.stats.lpLost += loss;
       ps.stats.leaks += counted;
@@ -74,6 +76,8 @@ export class MatchSettle {
       applyTempLayers(this.gd, ps, r);
       this.dispatch(ps, 'onBattleResult', { result: r, lpLoss: loss, perfect: counted === 0 && r.perfect !== false, unite: uniteResult || null });
       ps.recompute();
+      this.trajectory?.settleSeat(ps, { lpBefore, lpCharged: loss, layersBefore,
+        uniteSurvivors: uniteRan && plan.leakers.includes(ps) ? survivors.get(ps.playerId) ?? 0 : null });
     }
     this.eliminateBroken();
     this.fields = [];

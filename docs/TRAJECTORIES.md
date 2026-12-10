@@ -34,9 +34,11 @@ the seat's fixed `diy` mapping `{ [slotBaseId]: { charId, skillIndex, uniEquipId
 and the normalized uint32 master `seed` actually used by Match, once in the header,
 and SHA256 of `JSON.stringify(match.data)` (cached once per data object). You may
 set `SP_TRAJECTORY_REVISION` to the source revision label for the deployment;
-otherwise `codeRevision` is null. That label is operator supplied, not verified
-against Git or a dirty checkout. Keep the exact source/deployment manifest with
-the dataset; app version alone does not identify every local rule change.
+otherwise `codeRevision` is null. The operator supplies this label. Keep the exact source/deployment manifest with
+the dataset, including any local rule changes. The header stores selected loadout
+overrides along with DIY picks. `scaling.enemyByRound` records the effective
+per-round enemy multipliers and `scaling.bossPoolByAliveCount` records the
+independent shared leader pool multiplier.
 
 ## What is captured
 
@@ -45,9 +47,10 @@ Schema: `stronghold-human-seat-trajectory/v1`, with monotonic `seq` from zero.
 | Row | Contents |
 | --- | --- |
 | `header` | Capture/seat/source identity, version/content/data provenance, master seed, DIY operator resource IDs/skill/module picks and size limit |
-| `state` | Authoritative publicView, that seat's privateView, public deployment geometry and connection/autoplay/left flags, at start, phase changes, private updates, disconnect/reconnect/leave and disposal |
-| `action` | Client `g.*` or in-match room loadout/setup-reroll/cancel intent, exact before/after views, actual native return and accepted boolean |
-| `outcome-message` | Emitted `b.end` or `m.result` data; no engine-internal battle or RNG dump |
+| `state` | Native public and own views, deployment geometry, control, active bounties and mode-disabled bonds. Captured at start, phase changes, private updates, disconnect/reconnect/leave and disposal |
+| `state` with `reason: "battle-start"` | `battle` links the round, battle ID, field and stage to the exact seat input. The lineup records deployed UID, card ID, tile, facing, equipment, skill, module and DIY. The battle's bond map records tiers and layers. The lineup retains seat-local coordinates and the native side and offset for mapping to the shared field. The ordinary state keeps hand and temp |
+| `action` | Native client intent, observed model/autoplay/timeout decision, before/after views, accepted and native result. `origin` names the actor and `legalCandidates` is present when the recorder can reuse an engine decision query |
+| `outcome-message` | Native `b.end` and `m.result`. A separate `trajectory.battle-settlement` uses the same battle ID as its opening snapshot and records available LP, leaks, layer gains, damage and shared pools |
 | `footer` | Status, row count, checksum of preceding UTF-8 JSONL bytes and completeness flag |
 
 The private view includes shop offers/effective prices, funds, level, hand/temp,
@@ -59,16 +62,34 @@ transport's unrevealed hiddenBossId are removed recursively. Public result messa
 other players' names and final lineups. Storage is one file per seat, not an
 anonymized dataset. No frame-by-frame combat recording is provided.
 
-Rejected inputs are preserved as rejected. Autoplay-generated purchases are not
-labeled as human actions: they do not enter through client intents. Control flags
-and engine-driven state updates remain available. A client script can issue the
-same intents as a human, so `source: human-seat-client-intents` names a non-bot seat's
-transport, not proof of human authorship. `header.controller` records the initial source,
-and `state.control.controller` plus `state.control.llmUsed` retain current source and prior
-LLM involvement. Source changes produce a state row with reason `setController`. Declarations
-are self-reported, not proof of a human or specific model identity. Missing legacy declarations
-are unknown. The v1 JSONL envelope remains compatible; identity credentials are not added. Track actual collection provenance separately. Setup ownership
-and DIY are fixed from the initial views; pre-match lobby edits are not action rows.
+An action's `origin` is `human`, `model`, `autoplay`, `timeout`, or `unknown`.
+A browser-declared human uses `source: human-seat-client-intent`. Direct
+clients without a declaration stay unknown. Client declarations are self-reported.
+Use accepted human rows with independently confirmed human provenance for BC.
+Rejected decisions remain in the file. Timeout and automatic choices with a
+void engine return keep a null `result`. Native strategy and 机变 candidate filtering supplies
+`legalCandidates` for the choosing seat. The training encoder builds any
+other action masks against the same game version.
+
+Normal and 联防 settlements in a round share the round-level LP before and after
+and the one round-level charge. Only the corresponding field's damage and
+leaks belong to a field row. A 联防 leaker has `participates: false` and an
+empty lineup for the 联防 field. Its available surviving leaks appear as
+`uniteSurvivors`. Boss fields include before/after shared HP and team LP and
+the seat's credited boss-pool damage. Synthetic or unavailable per-seat
+results leave the corresponding values null. Committed layer gains reflect
+the permanent ledger at settlement, capped by the game's rules.
+
+Optional plans can be appended after the capture using a sidecar. The recorder
+keeps the checksummed trajectory intact. A later plan is another annotation
+with its own timestamp and source sequence.
+
+```sh
+node tools/trajectory.mjs annotate capture-seat0.jsonl 42 '{"P":"main-bond","S":["secondary-bond"],"note":"R6 保留奥尔佳"}'
+```
+
+The sidecar is named `capture-seat0.jsonl.annotations.jsonl` and the verifier
+accepts earlier v1 captures that lack the added fields.
 
 Snapshots contain native views plus a read-only `deployment: { field, cells }`
 extension from deployMapFor (coordinates and terrain kinds, not legality probes).

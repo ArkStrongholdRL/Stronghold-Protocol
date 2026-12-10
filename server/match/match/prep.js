@@ -3,6 +3,7 @@
 // (onPrepEnd, PlayerState.endPrep, then COMBAT or the Final Assault / Hidden Core).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { observeDecision } from '../trajectory.js';
 import { PHASE } from '../../../shared/constants.js';
 import { testSlice } from '../testTrace.js';
 import { DELAYS } from './common.js';
@@ -188,11 +189,17 @@ export class MatchPrep {
     if (this.phase !== PHASE.PREP) return;
     for (const ps of this.alivePlayers()) {
       if (ps.ready) continue;
-      ps.autoPickCommands();
-      this.autoPickPersonalChoice(ps, 'random');
-      ps.resolveTemp();
-      ps.ready = true;
-      ps.dirty();
+      const resolve = () => {
+        ps.autoPickCommands();
+        this.autoPickPersonalChoice(ps, 'random');
+        ps.resolveTemp();
+        observeDecision(this, ps, { t: 'g.ready', ready: true }, 'timeout', () => {
+          ps.ready = true;
+          ps.dirty();
+        }, true);
+      };
+      if (this.trajectory) this.trajectory.automatic(ps.playerId, 'timeout', resolve);
+      else resolve();
     }
     this.endPrep();
   }

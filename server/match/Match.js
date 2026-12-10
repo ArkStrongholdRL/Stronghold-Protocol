@@ -556,7 +556,7 @@ export class Match {
     this.hiddenReached = false;
     this.outcome = null;
     this._turnToken = 0;
-    installTrajectory(this, { appVersion: APP_VERSION });
+    this.trajectory = installTrajectory(this, { appVersion: APP_VERSION });
     // [ASSUMED] A real scheduler keeps the 8 ms bot and headless slices, including a test match,
     // so one callback cannot run to HARD_CAP_SECONDS. Virtual time stays unbounded (the defaults
     // above). The input journal records the steps that callback took; replay stops there.

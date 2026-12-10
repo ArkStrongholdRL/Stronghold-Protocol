@@ -121,7 +121,11 @@ export class MatchClientCombat {
   _launch(fields) {
     const now = this.sched.now();
     this.fields = fields;
-    for (const f of fields) { f.startAt = now; f.lastProgressAt = now; }
+    for (const f of fields) {
+      f.startAt = now;
+      f.lastProgressAt = now;
+      this.trajectory?.beginField(f, f.spec.players, f.kind === 'unite' ? this.unitePlan.leakers.map(p => p.playerId) : []);
+    }
     for (const f of fields) {
       const auth = this._authorityFor(f);
       if (auth) this._assignClient(f, auth);

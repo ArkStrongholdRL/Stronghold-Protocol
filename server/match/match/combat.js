@@ -84,7 +84,12 @@ export class MatchCombat {
     this.phase = PHASE.COMBAT;
     const alive = this.alivePlayers();
     this.lastResults = new Map();
-    this.fields = alive.map((ps) => ({ fieldId: `n:${ps.playerId}`, kind: 'normal', players: [ps.playerId], battle: this._normalBattle(ps), live: true }));
+    this.fields = alive.map((ps) => {
+      const opts = this._normalOpts(ps);
+      const field = { fieldId: opts.fieldId, kind: 'normal', players: [ps.playerId], battle: this.newBattle(opts), live: true };
+      this.trajectory?.beginField(field, opts.players);
+      return field;
+    });
     const limit = this.wave ? this.wave.timeLimit : 60;
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this._defaultWatch();
@@ -166,6 +171,7 @@ export class MatchCombat {
     for (const f of this.fields) {
       const res = resultOf(f);
       this._collectSimErrors(f, res);
+      this.trajectory?.finishField(f, res);
       for (const pid of f.players) {
         const pp = res.perPlayer && res.perPlayer[pid];
         this.lastResults.set(pid, pp || { killed: 0, total: 0, leaked: [], perfect: true, layerGains: {}, coins: 0, damageDealt: 0, unitsEnd: [], unitStats: [] });

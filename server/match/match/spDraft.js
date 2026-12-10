@@ -4,6 +4,7 @@
 // ask for — bounties (addBounty), item ids (rollItemId) and choices.json pools (rollPool).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { observeDecision } from '../trajectory.js';
 import { PHASE, ERR } from '../../../shared/constants.js';
 import { generateDraft, applyCard, bountyBattles, isMultiRoundBounty, bountyCard } from '../choices.js';
 import { onPickCard } from '../botEmotes.js';
@@ -60,7 +61,8 @@ export class MatchSpDraft {
         if (!ps) return;
         const avail = s.cards.filter(c => this.spCardAvailable(c)).map(c => c.idx);
         if (!avail.length) { this.finishSpDraft(); return; }
-        this._applyCard(ps, avail[Math.floor(this.rngDraft() * avail.length)]);
+        const idx = avail[Math.floor(this.rngDraft() * avail.length)];
+        observeDecision(this, ps, { t: 'g.choice', idx }, 'timeout', () => this._applyCard(ps, idx), true);
       });
       s.turnDeadline = this.deadline;
     } else {
@@ -79,7 +81,10 @@ export class MatchSpDraft {
       if (!ps || !ps.botControlled) return;
       const avail = this.sp.cards.filter(c => this.spCardAvailable(c)).map(c => c.idx);
       if (!avail.length) return;
-      const fallback = () => this._applyCard(ps, this.botFor(ps).pickCard(this, ps, this.sp.cards, avail));
+      const fallback = () => {
+        const idx = this.botFor(ps).pickCard(this, ps, this.sp.cards, avail);
+        return observeDecision(this, ps, { t: 'g.choice', idx }, 'autoplay', () => this._applyCard(ps, idx), true);
+      };
       if (this.botFor(ps).decide?.(this, ps, { kind: 'card',
         valid: () => this.phase === PHASE.SP_DRAFT && token === this._turnToken,
         complete: () => this.sp?.picks[ps.playerId] != null, fallback })) return;
@@ -168,7 +173,8 @@ export class MatchSpDraft {
     const idx = mode === 'bot'
       ? this.botFor(ps).pickCard(this, ps, pending.cards.map((c) => bountyCard(this.gd, c)), indices)
       : this.rngMeta.pick(indices);
-    return this.pickPersonalChoice(ps, idx, pending.id);
+    return observeDecision(this, ps, { t: 'g.choice', idx, choiceId: pending.id },
+      ps.botControlled || mode === 'bot' ? 'autoplay' : 'timeout', () => this.pickPersonalChoice(ps, idx, pending.id));
   }
 
   addBounty(ps, card) {

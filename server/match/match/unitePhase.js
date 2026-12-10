@@ -18,8 +18,10 @@ export class MatchUnite {
     this.phase = PHASE.UNITE;
     this.unitePlan = plan;
     const limit = this.wave ? this.wave.timeLimit : 60;
-    const battle = this.newBattle(this._uniteOpts(plan, limit));
+    const opts = this._uniteOpts(plan, limit);
+    const battle = this.newBattle(opts);
     this.fields = [{ fieldId: 'u', kind: 'unite', players: plan.helpers.map((p) => p.playerId), battle, live: true }];
+    this.trajectory?.beginField(this.fields[0], opts.players, plan.leakers.map(p => p.playerId));
     this.deadline = this.sched.instant ? 0 : this.sched.now() + Math.round((limit / this.gameSpeed) * 1000);
     this._defaultWatch();
     this.markPublic();
@@ -32,6 +34,7 @@ export class MatchUnite {
         if (this.phase !== PHASE.UNITE) return;
         const res = runner.resultOf(this.fields[0]);
         this._collectSimErrors(this.fields[0], res);
+        this.trajectory?.finishField(this.fields[0], res);
         this.fields[0].live = false;
         this.deadline = 0;
         this.markPublic();
@@ -91,6 +94,7 @@ export class MatchUnite {
     const f = this.fields[0];
     const res = f.result;
     this._collectSimErrors(f, res);
+    this.trajectory?.finishField(f, res);
     this._stopClientCombat();
     f.live = false;
     this.deadline = 0;

@@ -4,6 +4,7 @@
 // a normal wave or the boss pairing — planned before the players' round start).
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { observeDecision } from '../trajectory.js';
 import { PHASE, ERR } from '../../../shared/constants.js';
 import { buildNormalWave, buildBossWave } from '../waves.js';
 import { pairPlayers, bossPairSalt } from '../finalAssault.js';
@@ -192,7 +193,11 @@ export class MatchPhases {
       const expire = () => {
         if (this.phase !== PHASE.BAND_DRAFT || token !== this._turnToken) return;
         const pid = this.draftTurn();
-        if (pid) this._applyBand(this.players.get(pid), this.timeoutBand(pid));
+        if (pid) {
+          const ps = this.players.get(pid);
+          const bandId = this.timeoutBand(pid);
+          observeDecision(this, ps, { t: 'g.band', bandId }, 'timeout', () => this._applyBand(ps, bandId), true);
+        }
       };
       if (this.test) { this.setDeadline(ms / 1000 / (this.timerScale || 1), expire); d.turnDeadline = this.deadline; }
       else this._turnTimer = this.later(ms, expire);
@@ -220,7 +225,8 @@ export class MatchPhases {
         let id = bot.pickBand(this, ps);
         for (let k = 0; k < 8 && this.bandTaken(id, ps.playerId); k++) id = bot.pickBand(this, ps);
         if (this.bandTaken(id, ps.playerId)) id = this.gd.bandIds().find((b) => !this.bandTaken(b, ps.playerId)) || id;
-        this._applyBand(ps, id, { dedupe: true });
+        observeDecision(this, ps, { t: 'g.band', bandId: id }, 'autoplay',
+          () => this._applyBand(ps, id, { dedupe: true }), true);
       };
       if (bot.decide?.(this, ps, { kind: 'band',
         valid: () => this.phase === PHASE.BAND_DRAFT && token === this._turnToken,
@@ -408,7 +414,10 @@ export class MatchPhases {
     if (!this.gd.diyBringLimits) { this.enterBattleCheck(); return; }
     this.phase = PHASE.CUSTOM_CHECK;
     for (const ps of this.order) {
-      if (ps.botControlled) this._applyDiyBring(ps, this._diyChoice(ps));
+      if (ps.botControlled) {
+        const slots = this._diyChoice(ps);
+        observeDecision(this, ps, { t: 'g.diyBring', slots }, 'autoplay', () => this._applyDiyBring(ps, slots), true);
+      }
     }
     this.setDeadline(this.soloUntimed ? 0 : this.gd.customCheckSeconds(), () => this.finishCustomCheck(true));
     this.markPublic();
@@ -455,9 +464,11 @@ export class MatchPhases {
     if (this.phase !== PHASE.CUSTOM_CHECK) return;
     this.cancel(this._diyAdvanceTimer);
     this._diyAdvanceTimer = null;
-    void timeout;
     for (const ps of this.order) {
-      if (ps.diyBring == null) this._applyDiyBring(ps, ps.botControlled ? this._diyChoice(ps) : []);
+      if (ps.diyBring != null) continue;
+      const slots = ps.botControlled ? this._diyChoice(ps) : [];
+      observeDecision(this, ps, { t: 'g.diyBring', slots }, timeout ? 'timeout' : 'autoplay',
+        () => this._applyDiyBring(ps, slots), true);
     }
     this.enterBattleCheck();
   }

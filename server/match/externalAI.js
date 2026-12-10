@@ -2,6 +2,7 @@
 import { ERR, PHASE } from '../../shared/constants.js';
 import { validateC2S } from '../../shared/protocol.js';
 import { defineBotStrategy } from './botStrategyContract.js';
+import { observeDecision } from './trajectory.js';
 import { externalConfig, EXTERNAL_DEFAULTS } from './externalConfig.js';
 import { httpDecision, StdioAI } from '../ai/transport.js';
 import { BOT_PREP_RESERVE_MS } from './match/prep.js';
@@ -356,7 +357,7 @@ export class ExternalAI {
       const choice = reply.plan.choice && job.actions.get(reply.plan.choice);
       if (choice && validateC2S(choice) === null && AI_ACTIONS[job.kind].includes(choice.t)
         && ['g.band', 'g.bandSkip', 'g.choice', 'g.offer', 'g.reward'].includes(choice.t)) {
-        const result = this.m._handleSeatIntent(job.ps, choice);
+        const result = observeDecision(this.m, job.ps, choice, 'model', () => this.m._handleSeatIntent(job.ps, choice));
         job.state.results.push({ intent: choice, ...result });
       }
       job.state.failures = 0;
@@ -374,9 +375,10 @@ export class ExternalAI {
       const intent = typeof action === 'string' ? job.actions.get(action) ?? null : action;
       job.used++;
       const schema = validateC2S(intent);
-      const result = schema !== null || !AI_ACTIONS[job.kind].includes(intent?.t) ? { error: ERR.BAD_MSG }
+      const execute = () => schema !== null || !AI_ACTIONS[job.kind].includes(intent?.t) ? { error: ERR.BAD_MSG }
         : completed || !this.active(job) ? { error: ERR.WRONG_PHASE }
           : staleShortcut(job, ps, action) ?? this.m._handleSeatIntent(ps, intent);
+      const result = observeDecision(this.m, ps, schema === null ? intent : null, 'model', execute);
       state.results.push({ intent, ...result });
       if (state.results.length > this.config.maxIntents) state.results.shift();
       completed ||= job.complete();
