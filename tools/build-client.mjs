@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { build, transform } from 'esbuild';
 import { parse } from 'acorn';
+import { rollup } from 'rollup';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '.cache/client-build');
@@ -111,15 +112,70 @@ const result = await build({
 if (!result.metafile.inputs['public/js/battle/simLoader.js']?.imports.some(i => i.external && i.path === nativeUrl)) {
   throw new Error('The page must use the native engine bundle');
 }
-const urlFor = name => `/build/assets/${name}?v=${name.match(/-([A-Z0-9]+)\.js$/)?.[1] || hash(name)}`;
-for (const file of result.outputFiles) {
-  const text = file.text.replace(/(["'])\.\/(chunk-[A-Z0-9]+\.js)\1/g,
-    (_, q, name) => `${q}./${name}?v=${name.match(/-([A-Z0-9]+)\.js$/)[1]}${q}`);
-  await fs.writeFile(file.path, text);
-}
 const entry = Object.entries(result.metafile.outputs).find(([, v]) => v.entryPoint === 'public/js/main.js');
 if (!entry) throw new Error('Missing client entry');
-const main = path.basename(entry[0]);
+
+// Coalesce the eager import graph without pulling in lazy screens. Rollup keeps shared exports
+// in the same module instance for both the shell and dynamically imported screens.
+const emitted = new Map(result.outputFiles.map(file => [file.path, file.text]));
+function staticGraph(entry) {
+  const modules = new Set();
+  function visit(rel) {
+    const abs = path.resolve(root, rel);
+    if (modules.has(abs)) return;
+    modules.add(abs);
+    for (const item of result.metafile.outputs[rel].imports) {
+      if (!item.external && item.kind === 'import-statement') visit(item.path);
+    }
+  }
+  if (entry) visit(entry[0]);
+  return modules;
+}
+const eager = staticGraph(entry);
+const lobby = staticGraph(Object.entries(result.metafile.outputs).find(([, v]) => v.entryPoint === 'public/js/screens/lobby.js'));
+const entryPath = path.resolve(root, entry[0]);
+const bundle = await rollup({
+  input: { main: entryPath },
+  plugins: [{
+    name: 'esbuild-output',
+    resolveId(source, importer) {
+      const id = importer && source.startsWith('.') ? path.resolve(path.dirname(importer), source) : source;
+      if (emitted.has(id)) return id;
+      if (source.startsWith('/')) return { id: source, external: true };
+      return null;
+    },
+    load: id => emitted.get(id),
+  }],
+});
+let output;
+try {
+  ({ output } = await bundle.generate({
+    format: 'es',
+    compact: true,
+    hashCharacters: 'hex',
+    entryFileNames: '[name]-[hash].js',
+    chunkFileNames: 'chunk-[hash].js',
+    onlyExplicitManualChunks: true,
+    manualChunks(id) {
+      if (eager.has(id)) return 'shell';
+      if (lobby.has(id)) return 'lobby';
+      return undefined;
+    },
+  }));
+} finally {
+  await bundle.close();
+}
+const builtEntry = output.find(chunk => chunk.type === 'chunk' && chunk.isEntry);
+if (!builtEntry) throw new Error('Missing consolidated client entry');
+const main = builtEntry.fileName;
+const chunkNames = new Set(output.map(file => file.fileName));
+const versionedJs = name => name + '?v=' + (name.match(/-([0-9a-f]+)\.js$/)?.[1] || hash(name));
+const urlFor = name => '/build/assets/' + versionedJs(name);
+for (const file of output) {
+  if (file.type !== 'chunk') continue;
+  const code = file.code.replace(/(["'])\.\/((?:chunk|main)-[a-f0-9]+\.js)\1/g, (_, q, name) => q + './' + versionedJs(name) + q);
+  await fs.writeFile(path.join(out, 'assets', file.fileName), code);
+}
 let html = await fs.readFile(sourceIndex, 'utf8');
 const cssPaths = [...html.matchAll(/<link rel="stylesheet" href="(\/css\/[^"?]+)"\s*\/>/g)].map(m => m[1]);
 if (!cssPaths.length || !html.includes('src="/js/main.js"')) {
@@ -132,12 +188,12 @@ await fs.writeFile(path.join(out, 'assets', cssName), compiledCss);
 html = html.replace(/<link rel="stylesheet" href="\/css\/[^"?]+"\s*\/>/g, '');
 html = html.replace(/<link rel="modulepreload" href="\/js\/main\.js"\s*\/>/g, '');
 html = html.replace('src="/js/main.js"', `src="${urlFor(main)}"`);
-const chunks = entry[1].imports.filter(i => !i.external && i.kind === 'import-statement').map(i => path.basename(i.path));
+const chunks = builtEntry.imports.filter(name => chunkNames.has(name));
 html = html.replace('</head>', `<link rel="stylesheet" href="/build/assets/${cssName}?v=${hash(compiledCss)}" />\n`
   + [main, ...chunks].map(n => `<link rel="modulepreload" href="${urlFor(n)}" />`).join('\n') + '\n</head>');
 await fs.writeFile(path.join(out, 'index.html'), html);
 await fs.writeFile(path.join(out, 'metafile.json'), JSON.stringify({ ...result.metafile,
   simulation: native.metafile, rehearsal: rehearsal.metafile }, null, 2));
-console.log(JSON.stringify({ output: out, main, css: cssName, chunks: result.outputFiles.length, simulation: nativeName, simulationBytes: native.outputFiles[0].contents.length, rehearsal: rehearsalName, rehearsalBytes: rehearsal.outputFiles[0].contents.length,
+console.log(JSON.stringify({ output: out, main, css: cssName, chunks: output.length, simulation: nativeName, simulationBytes: native.outputFiles[0].contents.length, rehearsal: rehearsalName, rehearsalBytes: rehearsal.outputFiles[0].contents.length,
   inputModules: Object.keys(result.metafile.inputs).length,
-  jsBytes: result.outputFiles.reduce((n, f) => n + f.contents.length, 0), cssFilesCombined: cssPaths.length }, null, 2));
+  jsBytes: output.reduce((n, f) => n + (f.type === 'chunk' ? Buffer.byteLength(f.code) : 0), 0), cssFilesCombined: cssPaths.length }, null, 2));

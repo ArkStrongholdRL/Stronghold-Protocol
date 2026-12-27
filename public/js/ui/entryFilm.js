@@ -306,28 +306,29 @@ function run(allowed, film) {
  * portrait when this is called does not play it later, after a rotation. globalThis.__SP_ENTRY_FILM__ = 'off' (the
  * browser suites) plays nothing.
  * @param {{ skip?: () => boolean, mount?: typeof mountAllianceIntro, regulation?: () => boolean,
- *   regulationMount?: ((host: HTMLElement) => FilmScene)|null }} [opts]  skip() → true when it must not (or no longer)
+ *   regulationMount?: ((host: HTMLElement) => FilmScene)|null, canStart?: () => boolean }} [opts]  skip() → true when it must not (or no longer)
  *   play; mount: 盟约's scene (tests pass a stand-in); regulation() → true: 规程's opening instead (asked once, here),
  *   nothing when its group is not extracted; regulationMount: its scene (tests)
  */
 export async function playEntryFilm(opts = {}) {
-  const { skip = () => false, mount = mountAllianceIntro, regulation = () => false, regulationMount = null } = opts;
+  const { skip = () => false, mount = mountAllianceIntro, regulation = () => false, regulationMount = null, canStart = () => true } = opts;
   // dev / E2E switch, like globalThis.__SP_RENDER__: the browser suites that are not about the film set it before the
   // page loads (test/helpers/releaseNotes.js skipEntryFilm); a player's page never has it
   if (globalThis.__SP_ENTRY_FILM__ === 'off') return;
   if (reducedMotion()) return;
   // once, as the title is entered — a later rotation does not get a second look
   if (touchDevice() && !phoneReady()) return;
+  if (!canStart()) return;
   try { await data.load('assets'); } catch { return; }
   const allowed = () => { const r = selectRoute(store.get()); return r !== 'room' && r !== 'game' && !skip(); };
-  if (!allowed()) return;
+  if (!allowed() || !canStart()) return;
   let film;
   try { film = regulation() ? await regulationFilm(regulationMount) : allianceFilm(mount); } catch { return; }
-  if (!film || !allowed()) return;
+  if (!film || !allowed() || !canStart()) return;
   // a short look: the title is already on screen, so a film that would only cover it seconds later is skipped this
   // time (the sprites it did load are cached for the next page load)
   let pictures;
   try { pictures = await film.preload(1200); } catch { return; }
-  if (pictures !== true || !allowed()) return;
+  if (pictures !== true || !allowed() || !canStart()) return;
   run(allowed, film);
 }

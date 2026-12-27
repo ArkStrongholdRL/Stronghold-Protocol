@@ -6,6 +6,8 @@
 ![license](https://img.shields.io/badge/code%20license-GPL--3.0--or--later-blue)
 ![node](https://img.shields.io/badge/node-22%20%7C%2024-339933)
 
+**华为部署分支** · [本站改动与构建方法](docs/HUAWEI.md) · [代码许可](LICENSE) · [版权与使用声明](NOTICE.md) · [第三方声明](THIRD-PARTY-NOTICES.md)
+
 ## 声明
 
 > [!IMPORTANT]

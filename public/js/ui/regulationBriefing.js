@@ -8,7 +8,7 @@ import { html, Button, Icon } from './components.js';
 import { StepHeader, ExitModal } from './matchChrome.js';
 import { MatchBondGroups, MatchBondRow, BannedByBond, MatchBondDialog, regulationCoreAbsent, RegulationHead } from './matchInfo.js';
 import { MatchEnemies } from './matchEnemies.js';
-import { LoadoutButton } from '../screens/loadout.js';
+import { LoadoutButton } from './loadoutEntry.js';
 import { UnofficialMark, VersionTag } from './pluginTag.js';
 import { SetupReroll } from './setupReroll.js';
 import { StagePreview, stagePreviewChoice } from './stagePreview.js';

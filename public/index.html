@@ -13,7 +13,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="卫戍协议" />
-  <meta name="description" content="卫戍协议：盟约 · 网页联机复刻（非官方同人作品）" />
+  <meta name="description" content="明日方舟卫戍协议：盟约的非商业同人网页版，支持单人模拟与同盟联机。招募干员、搭配盟约与装备、调整站位，在浏览器中体验回合策略与塔防战斗。" />
+  <link rel="canonical" href="https://ark.harco.top/" />
   <title>卫戍协议：盟约 · STRONGHOLD PROTOCOL</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 48x48" />
@@ -25,8 +26,7 @@
   <!-- Web fonts: never render-blocking (LAN/offline play must still start); system fallbacks in theme.css. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" media="print" data-web-fonts
-        href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Oxanium:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" media="print" data-web-fonts="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Oxanium:wght@400;500;600;700&family=Rajdhani:wght@500;600;700&display=swap" />
   <script src="/js/webFonts.js" defer></script>
   <!-- Self-hosted Bender / Novecento (provided by the assets pipeline). -->
   <link rel="stylesheet" href="/fonts/fonts.css" />
@@ -67,13 +67,17 @@
   <link rel="modulepreload" href="/vendor/hooks.module.js" />
   <link rel="modulepreload" href="/vendor/htm.module.js" />
   <link rel="modulepreload" href="/js/main.js" />
-  <!-- Battlefield renderer libs (classic scripts, injected by js/render/app.js when a match view mounts): warm the cache
-       at low priority so entering the match doesn't wait on ~800 KB of script. -->
-  <link rel="prefetch" href="/vendor/pixi.min.js" as="script" />
-  <link rel="prefetch" href="/vendor/pixi-spine.js" as="script" />
 </head>
 <body>
-  <div id="app"></div>
+  <div id="app">
+    <!-- Default-language document content, replaced by the game after boot; also available on /about.html. -->
+    <main id="site-summary" style="max-width:760px;margin:40px auto;padding:24px;font:16px/1.8 system-ui,sans-serif">
+      <h1>卫戍协议：盟约网页版</h1>
+      <p>这是《明日方舟》卫戍协议：盟约的非商业同人复刻，支持浏览器中的单人模拟与同盟联机。</p>
+      <p>选择模拟协议和策略，招募干员、搭配盟约与装备、调整站位，在回合战斗中应对敌方攻势。</p>
+      <p>游戏需要启用 JavaScript。你也可以先阅读<a href="/about.html">游戏介绍与玩法说明</a>，了解如何开始和邀请朋友。</p>
+    </main>
+  </div>
 
   <div id="boot" class="boot" aria-hidden="true">
     <div class="boot__inner">
@@ -97,5 +101,8 @@
   <script type="module" src="/js/main.js" id="sp-main"></script>
   <script nomodule src="/js/bootLegacy.js"></script>
 
+<!-- Deployment-specific ICP footer; shown on the title screen only. -->
+<style>#deployment-icp{display:none;position:fixed;bottom:2px;left:0;right:0;z-index:5;text-align:center;font:11px sans-serif;color:#8e9893;pointer-events:none}#deployment-icp a{display:inline-block;margin:0 8px;color:inherit;pointer-events:auto;text-decoration:none}body:has(.title-screen) #deployment-icp{display:block}</style>
+<footer id="deployment-icp"><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">蜀ICP备2026065700号</a> <a href="https://beian.mps.gov.cn/#/query/webSearch?code=51010702044959" rel="noreferrer" target="_blank"><img src="/beian.png" alt="公安备案" width="20" height="22" style="display:inline-block;vertical-align:middle;margin-right:5px">川公网安备51010702044959号</a></footer>
 </body>
 </html>

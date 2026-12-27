@@ -51,21 +51,22 @@ import { store, useStore, emptyMatch, selectRoute, sessionResetNotice, isSpectat
 import { data } from './data.js';
 import { GAME_FILES } from './ui/gameComponents.js';
 import { TitleScreen, sanitizeName } from './screens/title.js';
-import { LobbyScreen, rememberRoom, parseRoomParam, joinKnown } from './screens/lobby.js';
-import { RoomScreen, TrustedNotice } from './screens/room.js';
-import { GameScreen } from './screens/game.js';
+import { rememberRoom, parseRoomParam, joinKnown } from './ui/roomJoin.js';
+import { TrustedNotice } from './ui/trustedNotice.js';
 import { preloadBootArt } from './ui/protocolBoot.js';
-import { warmFieldRenderer } from './ui/fieldHost.js';
+import { warmFieldRenderer, warmStageScene } from './ui/fieldHost.js';
 import { audio, installAudio } from './audio.js';
 import { installLobbyMedia } from './ui/lobbyMedia.js';
+import { spUsage } from './assetUsage.js';
 import { settingsStore } from './ui/settings.js';
 import { GuideHost } from './ui/guide.js';
 import { installDeviceSupport, useFullscreen, useScreenWakeLock } from './ui/device.js';
 import { isCombatPhase } from './ui/gameLogic/phases.js';
 import { registerImportedAssetWorker } from './assetCache.js';
-import { LoadoutHost } from './screens/loadout.js';
-import { ThemeScreenHost } from './screens/themeScreen.js';
-import { StatsHost, useStatsOpen } from './screens/stats.js';
+import { LoadoutHost } from './ui/loadoutEntry.js';
+import { deferredView } from './ui/deferredView.js';
+import { ThemeScreenHost } from './ui/themeEntry.js';
+import { StatsHost, useStatsOpen } from './ui/statsEntry.js';
 import { LobbyPluginHost } from './ui/pluginTag.js';
 import { CoveredVersionVote } from './ui/versionVote.js';
 import { installRehearsal } from './battle/rehearsal.js';
@@ -85,7 +86,11 @@ const JOIN_DELAY_MS = 350;
 const TICKER_KEEP = 20;
 const EMOTE_KEEP = 20;
 
-const SCREENS = { title: TitleScreen, lobby: LobbyScreen, room: RoomScreen, game: GameScreen };
+const lobbyScreen = deferredView(() => import('./screens/lobby.js').then((m) => m.LobbyScreen));
+const roomScreen = deferredView(() => import('./screens/room.js').then((m) => m.RoomScreen));
+const gameScreen = deferredView(() => import('./screens/game.js').then((m) => m.GameScreen));
+const SCREENS = { lobby: lobbyScreen.Deferred, room: roomScreen.Deferred, game: gameScreen.Deferred };
+const warmLobby = () => { void lobbyScreen.warm().catch(() => {}); };
 
 /** Copy of a server message without transport fields. */
 function payload(msg) {
@@ -280,6 +285,7 @@ function wireNet() {
     // 否则过期的准备期名单会被当成实时数据显示
     const rollover = !!prev && (prev.phase !== pub.phase || prev.round !== pub.round);
     store.patch('match', { public: pub, ...(rollover ? { peek: null } : {}) });
+    if (pub.stageId !== prev?.stageId) warmStageScene(pub.stageId);
     maybeFinishRestore();
   });
   net.on('m.private', (msg) => { matchAt = Date.now(); store.patch('match', { private: payload(msg) }); });
@@ -332,6 +338,7 @@ function wireNet() {
 
   // Entering (title → lobby) while already online also needs the deep-link join.
   store.subscribe((s, prev) => {
+    spUsage.change(s, prev);
     if (s.session.entered && !prev.session.entered) {
       schedulePendingJoin();
       warmFieldRenderer();
@@ -339,6 +346,8 @@ function wireNet() {
     // in a room (co-op or solo, also a resumed one) a match is near: its data starts downloading
     if (s.room && !prev.room) {
       warmGameData();
+      void roomScreen.warm().catch(() => {});
+      void gameScreen.warm().catch(() => {});
       warmFieldRenderer();
     }
     // the match on screen is over (left, closed, kicked, a new session): a rehearsal task of it is dead, and the frame
@@ -393,11 +402,12 @@ function App() {
   useScreenWakeLock(combatActive || (fullscreenWakeLock && fullscreenActive));
   useLang(); // a language switch re-renders the whole tree in place
   const [error, resetError] = useErrorBoundary((err) => console.error('[ui] screen crashed', err));
-  const Screen = SCREENS[route] || LobbyScreen;
+  const Screen = SCREENS[route] || lobbyScreen.Deferred;
   // the backdrop comes after the screen (its z-index keeps it under): theme.css hides it under a screen that paints all of
   // itself with a sibling rule (§37.413)
   return html`<div class="app-root">
-    ${error ? html`<${ScreenCrashed} error=${error} reset=${resetError} />` : html`<${Screen} key=${route} />`}
+    ${error ? html`<${ScreenCrashed} error=${error} reset=${resetError} />`
+      : route === 'title' ? html`<${TitleScreen} onEnterIntent=${warmLobby} />` : html`<${Screen} key=${route} />`}
     <div class="app-bg" aria-hidden="true"></div>
     <${TrustedNotice} />
     <${ConnectionBanner} />
@@ -423,16 +433,24 @@ function VoteOverOverlays() {
 
 // ---- boot -----------------------------------------------------------------------------------------
 
-async function waitForFonts(ms) {
-  const fonts = document.fonts;
-  if (!fonts || typeof fonts.load !== 'function') return;
-  const loads = [
-    fonts.load('900 1em "Noto Sans SC"', '卫戍协议盟约'), // i18n-ignore (font sample)
-    fonts.load('700 1em "Noto Sans SC"', '开始'), // i18n-ignore (font sample)
-    fonts.load('700 1em Bender', '0123456789'),
-    fonts.load('700 1em Rajdhani', '0123456789'),
-  ].map((p) => p.catch(() => null));
-  await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, ms))]);
+function playOpening() {
+  if (selectRoute(store.get()) !== 'title') return Promise.resolve();
+  const deadline = performance.now() + 1200;
+  const events = new AbortController();
+  let interacted = false;
+  const interact = () => { interacted = true; };
+  for (const event of ['pointerdown', 'keydown']) {
+    window.addEventListener(event, interact, { capture: true, signal: events.signal });
+  }
+  const canStart = () => !interacted && performance.now() < deadline && selectRoute(store.get()) === 'title';
+  let timer;
+  const play = import('./ui/entryFilm.js').then((m) => m.playEntryFilm({
+    canStart,
+    skip: () => selectRoute(store.get()) === 'game',
+    regulation: () => seasonOf(startupVersion(store.get())) === REGULATION_SEASON,
+  })).catch((err) => console.warn('[app] entry film unavailable', err));
+  const elapsed = new Promise((resolve) => { timer = setTimeout(resolve, 1200); });
+  return Promise.race([play, elapsed]).finally(() => { clearTimeout(timer); events.abort(); });
 }
 
 function installGlobalErrorHandlers() {
@@ -463,7 +481,7 @@ async function boot() {
   void registerImportedAssetWorker();
   // A page restored from the back/forward cache has a dead socket and a stale token choice: start over.
   window.addEventListener('pageshow', (ev) => { if (ev.persisted) location.reload(); });
-  // Pick this tab's reconnect token (asks other live tabs; ≤150 ms) while fonts load.
+  // Pick this tab's reconnect token (asks other live tabs; ≤150 ms) while the UI starts.
   const identityReady = identity.init();
 
   const pendingJoin = parseRoomParam(location.search);
@@ -515,22 +533,22 @@ async function boot() {
   });
   // 自定义大厅背景与音乐 (ui/lobbyMedia.js): the player's own files of this browser, the music from the title on
   installLobbyMedia();
-  data.load('assets').catch(() => {});
-  // Warm the data cache in the background (missing files are tolerated).
-  data.loadAll('config').catch(() => {});
-  // Optional local-client art manifest (emotes, tutorial pages, official UI sprites; DESIGN §13).
-  data.load('local').catch(() => {});
-
   const connectWhenReady = identityReady.then(() => {
     if (entered) net.setName(savedName);
     else net.connect();
   });
   // the language (and its UI translations) before the first render: no Chinese flash for an English player
   const langReady = initLang().catch((err) => console.warn('[app] language setup failed', err));
-  await Promise.all([waitForFonts(1200), connectWhenReady, langReady]);
+  await Promise.all([connectWhenReady, langReady]);
   const root = document.getElementById('app');
+  // Start the small lobby bundle before the title's artwork requests compete for the connection.
+  if (!entered || selectRoute(store.get()) === 'lobby') warmLobby();
   document.getElementById('site-summary')?.remove();
   render(html`<${App} />`, root);
+  window.dispatchEvent(new Event('sp-ui-ready'));
+  data.load('assets').catch(() => {});
+  data.load('local').catch(() => {});
+  data.loadAll('config').catch(() => {});
   if (entered) warmFieldRenderer();
 
   const splash = document.getElementById('boot');
@@ -538,16 +556,7 @@ async function boot() {
     splash.classList.add('is-done');
     setTimeout(() => splash.remove(), 300);
   }
-  // the start-up version's entry animation before the title screen (ui/entryFilm.js): 盟约's film, or for a 规程 start
-  // (versions.js startupVersion) 规程's own opening (ui/regulationFilm.js); never over a restored match. `entryFilm`
-  // settles once the film has decided: its overlay is up by then, or none comes this page load (the browser tests get
-  // past it before their first click: test/e2e/client.mjs passEntryFilm)
-  const entryFilm = import('./ui/entryFilm.js')
-    .then((m) => m.playEntryFilm({
-      skip: () => selectRoute(store.get()) === 'game',
-      regulation: () => seasonOf(startupVersion(store.get())) === REGULATION_SEASON,
-    }))
-    .catch((err) => console.warn('[app] entry film unavailable', err));
+  const entryFilm = playOpening();
   globalThis.__SP__ = { store, net, data, entryFilm, version: 1 };
   // A page keeps the modules it imported at load time for its whole lifetime, so a deploy cannot reach an open tab
   // (ui/buildGuard.js): watch `/healthz.build`. Outside a match the page reloads itself; during a match the guard says

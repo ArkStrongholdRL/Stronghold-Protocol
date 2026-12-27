@@ -33,7 +33,7 @@
 //   matches (server/index.js builds a second pool over server/versions.js — one host per version `cs`, counted apart
 //   from the plugin hosts: `maxWorkers` is the server's maxHosts). Its log lines say `[versions]` and name the version;
 //   its matches end with 'version-crash' / 'version-hang' / 'version-start' (proxy.js: the version msgids), and a full
-//   pool refuses with INTERNAL 'version hosts busy'. The same defaults (idle 10 min).
+//   pool refuses with INTERNAL 'version hosts busy'. Keep the lobby default warm. Other versions idle for at most one minute.
 //
 // Options (startServer `matchHost`): transport, maxWorkers (default: the content-set limit, 4), heartbeatMs, watchdogMs,
 // idleMs, resourceLimits, matchOptions (JSON-safe Match options every hosted match gets — the e2e and host tests scale
@@ -71,7 +71,7 @@ export class HostError extends Error {
 
 /**
  * The match hosts of one server.
- * @param {{ contents: { get: (cs: string) => any, dataBytes: (cs: string) => Record<string, Buffer> | null },
+ * @param {{ contents: { defaultId?: string, get: (cs: string) => any, dataBytes: (cs: string) => Record<string, Buffer> | null },
  *   log?: object, options?: Partial<typeof HOST_DEFAULTS> & { matchOptions?: object, matchModule?: string, virtualTime?: boolean,
  *   kind?: 'plugins' | 'version' } }} deps
  *   kind: 'plugins' (the content sets of gameplay plugins, the default) or 'version' (official versions — the header)
@@ -178,7 +178,11 @@ export function createMatchHosts({ contents, log = noopLog, options = {} }) {
 
     armIdle() {
       if (this.dead || this.matches.size || this.idleTimer) return;
-      this.idleTimer = setTimeout(() => { this.idleTimer = null; if (!this.matches.size) this.stop(null, 'idle'); }, o.idleMs);
+      // Version hosts use the official version id as their name. This timer
+      // runs only after every match (including resumable matches) is gone.
+      const legacy = this.kind === 'version' && contents.defaultId && this.plugins !== contents.defaultId;
+      const idleMs = legacy ? Math.min(o.idleMs, 60_000) : o.idleMs;
+      this.idleTimer = setTimeout(() => { this.idleTimer = null; if (!this.matches.size) this.stop(null, 'idle'); }, idleMs);
       this.idleTimer.unref?.();
     }
 

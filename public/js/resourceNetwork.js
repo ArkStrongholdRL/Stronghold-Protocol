@@ -17,13 +17,17 @@ export function createArtTransport({
   idleMs = ART_IDLE_MS, requestMs = ART_REQUEST_MS, retryDelays = ART_RETRY_MS,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   random = Math.random, setTimer = setTimeout, clearTimer = clearTimeout,
-  concurrency = 4,
+  concurrency = 4, sceneExtra = 0,
 } = {}) {
   const pending = new Map();
   const queue = [];
   let active = 0;
-  const capacity = () => Math.min(concurrency,
-    /^(?:slow-2g|2g|3g)$/.test(globalThis.navigator?.connection?.effectiveType || '') ? 2 : concurrency);
+  // Only an announced stage may borrow slots. Slow connections keep the two-request cap.
+  const capacity = () => {
+    const link = globalThis.navigator?.connection;
+    if (/^(?:slow-2g|2g|3g)$/.test(link?.effectiveType || '')) return Math.min(concurrency, 2);
+    return concurrency + (!link?.saveData && queue[0]?.priority >= 4 ? sceneExtra : 0);
+  };
   const pump = () => {
     while (queue.length && active < Math.max(1, capacity())) {
       active++;
@@ -31,7 +35,7 @@ export function createArtTransport({
       Promise.resolve().then(run).then(resolve, reject).finally(() => { active--; pump(); });
     }
   };
-  const attempt = async (url) => {
+  const attempt = async (url, priority) => {
     const controller = new AbortController();
     let idleTimer;
     let totalTimer;
@@ -45,6 +49,8 @@ export function createArtTransport({
     if (requestMs > 0) totalTimer = setTimer(timeout, requestMs);
     try {
       const response = await fetcher(url, { mode: 'cors', credentials: 'omit', signal: controller.signal,
+        ...(/\.png(?:[?#]|$)/i.test(url) ? { headers: { Accept: 'image/webp, image/png, */*;q=0.5' } } : {}),
+        ...(priority >= 4 ? { priority: 'high' } : {}),
         ...(/\.json(?:[?#]|$)/i.test(url) ? { cache: 'no-cache' } : {}) });
       if (!response.ok) {
         await response.body?.cancel?.().catch(() => {});
@@ -75,7 +81,7 @@ export function createArtTransport({
       try {
         // A retry backoff does not occupy a scarce network slot.
         return await new Promise((resolve, reject) => {
-          queue.push({ run: () => attempt(url), resolve, reject, priority });
+          queue.push({ run: () => attempt(url, priority), resolve, reject, priority });
           queue.sort((a, b) => b.priority - a.priority);
           pump();
         });
@@ -100,11 +106,13 @@ export function createArtTransport({
   };
 }
 
-export const artTransport = createArtTransport();
+export const artTransport = createArtTransport({ sceneExtra: 2 });
 
 /** Decode downloaded art without a second HTTP request. Revoke the temporary URL on every exit path. */
 export async function loadRuntimeImage(url) {
-  const blob = await artTransport.blob(url, { priority: 2 });
+  // Large lightmaps used to be queued behind all common board and portrait textures.
+  const priority = /\/local\/scene\//.test(url) ? (/\/lm\d+\./.test(url) ? 5 : 4) : 2;
+  const blob = await artTransport.blob(url, { priority });
   const temporary = URL.createObjectURL(blob);
   try {
     return await new Promise((resolve, reject) => {

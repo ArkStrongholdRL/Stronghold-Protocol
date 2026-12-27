@@ -18,8 +18,15 @@ export function NoticesButton() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(() => readSeen());
   useEffect(() => { if (installed) loadCatalog(); }, [installed]);
-  if (!installed) return null;
   const view = noticeView(cat.plugins, lang, seen, pluginName);
+  const migration = installed && view.notices.find((n) => n.key === 'server-notices/entry-20261224' && n.unread);
+  useEffect(() => {
+    if (migration && !readSeen().has(migration.key)) {
+      setSeen(markSeen([migration.key]));
+      setOpen(true);
+    }
+  }, [migration && migration.key]);
+  if (!installed) return null;
   if (!view.notices.length) return null;
   const openPopup = () => {
     setSeen(markSeen(view.notices.map((n) => n.key)));

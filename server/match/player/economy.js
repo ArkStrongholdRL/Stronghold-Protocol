@@ -241,8 +241,7 @@ export class PlayerEconomy {
    * 操作"; BWIKI 盟约 "当整备区达到上限后将无法进行涉及到整备区的操作（购买、撤回等）"; GitHub #82: the reporter's first-hand
    * check in the official game, "哪怕是已经有了两个相同干员情况"). Until 0.1.3 such a purchase was let through.
    */
-  buy(slotIdx) {
-    const g = this._gate(); if (g) return g;
+  _buyQuote(slotIdx) {
     if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx >= this.shop.slots.length) return fail(ERR.BAD_TARGET);
     const slot = this.shop.slots[slotIdx];
     if (!slot) return fail(ERR.BAD_TARGET);
@@ -250,7 +249,6 @@ export class PlayerEconomy {
     const price = this.priceOf(slot);
     if (this.funds < price) return fail(ERR.NO_FUNDS);
     const handFull = this.equipHand ? this.handSlot(slot.kind) < 0 : freeSlot(this.hand) < 0;
-    let piece;
     if (slot.kind === 'chess') {
       const rec = this.gd.chess(slot.id);
       // a DIY slot sells only as this player's own 自选 piece (a slotted slot's record carries `diyFor`)
@@ -258,19 +256,24 @@ export class PlayerEconomy {
       // Already displayed operators stay purchasable after stock runs out (#498; 路标月报#2,
       // BV1eLXXBqEgF 2:50–2:57: nine owned + four shop offers => thirteen owned).
       // acquireChess records every copy, including the deficit; future rolls still exclude empty stock.
-      if (handFull) return fail(ERR.HAND_FULL);
-      this.spend(price);
-      slot.sold = true;
-      piece = this.acquireChess(slot.id, { source: 'buy' });
     } else {
       if (!this.gd.item(slot.id)) return fail(ERR.BAD_TARGET);
       // Already displayed equipment stays purchasable after stock runs out (#624, maintainer 2026-10-14).
       // acquireItem records the debt. Future rolls still exclude empty stock. SOLD_OUT is only this slot, already sold.
-      if (handFull) return fail(ERR.HAND_FULL);
-      this.spend(price);
-      slot.sold = true;
-      piece = this.acquireItem(slot.id, { source: 'buy', displayed: true });
     }
+    if (handFull) return fail(ERR.HAND_FULL);
+    return { ok: true, slot, price };
+  }
+
+  buy(slotIdx) {
+    const g = this._gate(); if (g) return g;
+    const quote = this._buyQuote(slotIdx);
+    if (!quote.ok) return quote;
+    const { slot, price } = quote;
+    this.spend(price);
+    slot.sold = true;
+    const piece = slot.kind === 'chess' ? this.acquireChess(slot.id, { source: 'buy' })
+      : this.acquireItem(slot.id, { source: 'buy', displayed: true });
     this.stats.buys++;
     this.round.buys++;
     this.m.dispatch(this, 'onBuy', { piece, slot, price, kind: slot.kind });

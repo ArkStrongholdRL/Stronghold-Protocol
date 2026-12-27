@@ -38,7 +38,7 @@ import { useCover } from '../ui/cover.js';
 import { uiUrl, chessAvatarUrl, chessPortraitUrl, itemIconUrl, medalIconUrl } from '../ui/assetUrls.js';
 import { identity } from '../net.js';
 import { TITLE_HEX_SECTORS, titleSectorClip } from '../ui/titleHexagon.js';
-import { store, createStore, useStore, selectRoute } from '../store.js';
+import { store, useStore, selectRoute } from '../store.js';
 import { ResultView } from './result.js';
 import { toast, toastError } from '../ui/toasts.js';
 import {
@@ -59,23 +59,8 @@ const cx = (...p) => p.flat().filter(Boolean).join(' ');
 /** Rows of 对局记录 shown at first and added by each 显示更多. */
 export const HISTORY_PAGE = 50;
 
-// `version`: the version filter (null: the version the page shows; 'all': every record — DESIGN §35.23)
-const statsStore = createStore({ open: false, tab: 'overview', withModded: false, version: null });
-
-/** Open the stats viewer (title screen / lobby / room entry points). */
-export function openStats() {
-  data.load('config');
-  data.load('bands');
-  data.load('bonds');
-  data.load('assets');
-  statsStore.set({ open: true, tab: 'overview' });
-}
-export const closeStats = () => statsStore.set({ open: false });
-/**
- * Whether 统计数据 is open (the lobby's 成就统计 card reads the records again when it closes; main.js floats the room's
- * version vote above it, ui/versionVote.js CoveredVersionVote).
- */
-export const useStatsOpen = () => useStore((s) => s.open, Object.is, statsStore);
+import { openStats, closeStats, statsStore } from '../ui/statsEntry.js';
+export { openStats, closeStats, useStatsOpen, StatsHost } from '../ui/statsEntry.js';
 
 const TABS = [
   { id: 'overview', name: N_('总览'), micro: 'OVERVIEW' },
@@ -614,7 +599,7 @@ function clearReplayVersion() {
 }
 
 /** The overlay, rendered while open (its data hooks run only then). */
-function StatsScreen({ tab }) {
+export function StatsScreen({ tab }) {
   const ready = useData('config', 'bands', 'bonds', 'assets');
   const gd = useMemo(() => makeLookups(ready), [ready, data.locale(), data.contentId()]);
   const [stats, setStats] = useState(() => loadStats());
@@ -807,12 +792,5 @@ export function AchievementDialog({ onClose }) {
       <button type="button" class="achv__more" onClick=${more}>${t('查看完整统计')}<${Icon} name="chevronRight" /></button>
     </footer>
   <//>`;
-}
-
-/** Global stats viewer host — mounted once by main.js; renders nothing (and loads nothing) until opened. */
-export function StatsHost() {
-  const { open, tab } = useStore((s) => s, Object.is, statsStore);
-  if (!open) return null;
-  return html`<${StatsScreen} tab=${tab} />`;
 }
 

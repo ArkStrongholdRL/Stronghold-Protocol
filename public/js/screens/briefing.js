@@ -20,7 +20,7 @@ import { StepHeader, ExitModal } from '../ui/matchChrome.js';
 import { MatchBondGroups, MatchBondRow, MatchLegend, BannedOperators, matchInfoModel, MatchBondDialog, regulationCoreAbsent } from '../ui/matchInfo.js';
 import { MatchEnemies } from '../ui/matchEnemies.js';
 import { RegulationBriefing, regulationBriefingLayout } from '../ui/regulationBriefing.js';
-import { LoadoutButton } from './loadout.js';
+import { LoadoutButton } from '../ui/loadoutEntry.js';
 import { UnofficialMark, VersionTag } from '../ui/pluginTag.js';
 import { SetupReroll } from '../ui/setupReroll.js';
 import { actions } from '../ui/gameActions.js';

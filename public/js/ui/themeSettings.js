@@ -8,7 +8,7 @@ import { t } from '../../../shared/i18n.js';
 import {
   BUILTIN_ID, applyThemeChoice, bootUiThemes, deleteTheme, importThemeFiles, importThemeZip, themeCards, themeStatus,
 } from '../uiTheme.js';
-import { openThemeScreen } from '../screens/themeScreen.js';
+import { openThemeScreen } from './themeEntry.js';
 import { packFailText } from './themeImport.js';
 
 const cx = (...p) => p.flat().filter(Boolean).join(' ');

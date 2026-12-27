@@ -32,6 +32,28 @@ export function warmFieldRenderer() {
   void import('../render/app/pixi.js').then(({ ensurePixi }) => ensurePixi()).catch(() => {});
 }
 
+/** Start the announced stage's scenery during briefing or draft, before the field has mounted. */
+export function warmStageScene(stageId) {
+  if (typeof stageId !== 'string' || !stageId || renderPref() === 'fallback') return;
+  void Promise.all([import('../render/board3d/load.js'), import('../render/app/view.js')])
+    .then(async ([scene, view]) => {
+      const pref = view.boardPreference();
+      if (pref === '2d' || !scene.webgl2Available(pref === '3d')) return;
+      const { assets } = await import('../assets.js');
+      const local = data.getRaw('local') || await data.load('local');
+      if (local) assets.seedLocal(local);
+      const stage = scene.loadScenePack(assets, stageId);
+      // Reuse the renderer's single-flight loaders. No requests for unannounced stages.
+      const link = globalThis.navigator?.connection;
+      if (!link?.saveData && !/^(?:slow-2g|2g|3g)$/.test(link?.effectiveType || '')) {
+        void scene.boardArtListed(assets).then((listed) => {
+          if (listed) return Promise.all([scene.loadThree(), scene.loadBoardPack(assets)]);
+        }).catch(() => {});
+      }
+      return stage;
+    }).catch(() => {});
+}
+
 // [ASSUMED] Two automatic retries; keep the existing two event retries available for a later network/tab recovery.
 const RECOVERY_DELAYS_MS = [2000, 8000];
 const EVENT_RETRY_LIMIT = 2;

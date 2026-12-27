@@ -24,6 +24,7 @@
 // battles are still the original ones: P1a) and ` personal=…` for the player's own cosmetic plugins; or, in a room with
 // gameplay plugins (P1c), `MODDED cs=… plugins=…`.
 
+import { spUsage } from './assetUsage.js';
 import { APP_VERSION } from '../../shared/constants.js';
 import { TRAFFIC_CATEGORIES, trafficCategory } from '../../shared/assetPaths.js';
 import { DEFAULT_VERSION } from '../../shared/versions.js';
@@ -359,6 +360,7 @@ export function buildDiagnostics(input) {
   if (rl) lines.push(`render: ${rl}`);
   const tl = trafficLine(trafficTotals);
   if (tl) lines.push(`traffic: ${tl}`);
+  lines.push(spUsage.report());
   const shown = entries.slice().reverse();
   const tot = input.total ?? total;
   const drop = input.dropped ?? dropped;

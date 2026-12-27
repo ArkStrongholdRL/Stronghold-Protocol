@@ -53,6 +53,12 @@ Schema: `stronghold-human-seat-trajectory/v1`, with monotonic `seq` from zero.
 | `outcome-message` | Native `b.end` and `m.result`. A separate `trajectory.battle-settlement` uses the same battle ID as its opening snapshot and records available LP, leaks, layer gains, damage and shared pools |
 | `footer` | Status, row count, checksum of preceding UTF-8 JSONL bytes and completeness flag |
 
+At every buy or sell attempt, `legalCandidates` lists the buyable shop slots and sellable
+visible chess UIDs before the attempt. It shares the purchase checks with the engine,
+including effective prices, slot availability, and the separate equipment rack.
+An empty list is written when prep actions are gated. Use `before.own.shop.slots[slot]`
+to resolve a purchase and `before.own` to resolve a sale. Older captures may lack the list.
+
 The private view includes shop offers/effective prices, funds, level, hand/temp,
 board coordinates/facing/equipment, loadout/ownership settings and public enemy
 preview. Other seats' private views, shared stock/RNG internals, handshake tokens

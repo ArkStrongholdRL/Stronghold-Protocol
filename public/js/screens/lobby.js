@@ -46,6 +46,7 @@
 // Texts go through t() (docs/I18N.md); the module-level tables hold msgids (N_) translated where they are shown, the
 // config.json mode texts come localized from data.js.
 
+import { recentRooms, rememberRoom, joinKnown } from '../ui/roomJoin.js';
 import { TestMark } from '../ui/testConsole.js';
 import { ResumeMatchButton } from '../ui/resumeMatch.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
@@ -60,17 +61,17 @@ import { toast, toastError } from '../ui/toasts.js';
 import { GuideButton, openGuide } from '../ui/guide.js';
 import { RadarScene, CreateArt, JoinArt } from '../ui/allyArt.js';
 import { ProtocolScene } from '../ui/protocolScene.js';
-import { AchievementDialog, useStatsOpen } from './stats.js';
+import { AchievementDialog, useStatsOpen } from '../ui/statsEntry.js';
 import { SweepReport } from './sweep.js';
 import { ProtocolDbPlate, ProtocolDatabase } from './protocolDb.js';
 import { Emblem } from './title.js';
 import { AllianceBackdrop, useLobbyArt } from '../ui/allianceScene.js';
 import { RegulationBackdrop, REGULATION, REGULATION_ART } from '../ui/regulationBackdrop.js';
 import { SettingsButton, useSettings } from '../ui/settings.js';
-import { ThemeEntry } from './themeScreen.js';
+import { ThemeEntry } from '../ui/themeEntry.js';
 import { RegModeGlyph, RegCrosshair, ModeChoiceIcon, RegHolo, RegSimSwitch, RegSlab, OUTER } from '../ui/regulationLobby.js';
 import { PwaInstallButton, detectFeatures, useMediaQuery, SHORT_SCREEN_QUERY } from '../ui/device.js';
-import { LoadoutButton } from './loadout.js';
+import { LoadoutButton } from '../ui/loadoutEntry.js';
 import { net, identity } from '../net.js';
 import { store, useStore, shallowEqual, loadPref, savePref } from '../store.js';
 import { data, getConfig, getMode, getStage, localAsset, useData } from '../data.js';
@@ -229,39 +230,6 @@ export function codeArg(arg, field) {
 }
 
 /**
- * Room code from a deep link query string (`?room=CODE`), or null when absent/malformed.
- * Accepts ROOM_CODE_LEN..ROOM_CODE_LEN+2 alphanumerics (the protocol's join limit).
- * @param {string} search e.g. location.search
- * @returns {string|null}
- */
-export function parseRoomParam(search) {
-  try {
-    const raw = new URLSearchParams(search || '').get('room');
-    if (!raw) return null;
-    const code = raw.trim().toUpperCase();
-    if (!/^[A-Z0-9]+$/.test(code)) return null;
-    return code.length >= ROOM_CODE_LEN && code.length <= ROOM_CODE_LEN + 2 ? code : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Recently joined/created co-op room codes (most recent first). */
-export function recentRooms() {
-  const list = loadPref('recentRooms', []);
-  return Array.isArray(list) ? list.filter((c) => typeof c === 'string' && CODE_RE.test(c)).slice(0, 4) : [];
-}
-
-/** @param {string} code */
-export function rememberRoom(code, test = false) {
-  if (!CODE_RE.test(code)) return;
-  const recent = [code, ...recentRooms().filter((c) => c !== code)].slice(0, 4);
-  const marks = loadPref('recentTestRooms', []);
-  savePref('recentTestRooms', recent.filter(c => c === code ? test : Array.isArray(marks) && marks.includes(c)));
-  savePref('recentRooms', recent);
-}
-
-/**
  * This browser's 「AI 队友最后选择」 (#995, §37.334; default off): the host's last switch that the server took in a room
  * (screens/room.js), the default of the next co-op room this browser creates.
  */
@@ -282,18 +250,6 @@ export const AI_LAST_PREF = 'lobby.aiPicksLast';
 export function sendRememberedAiLast(mode, request, load = loadPref) {
   if (mode === 'solo' || load(AI_LAST_PREF, false) !== true) return Promise.resolve(false);
   return request('room.setAiPicksLast', { on: true }).then(() => true, () => false);
-}
-
-export async function joinKnown(type, key) {
-  try { return await net.request(type, { code: key }); } catch (err) {
-    if (err?.code !== ERR.TEST_CONFIRM) throw err;
-    const text = type === 'room.spectate'
-      ? t('这是测试房间，不计入任何记录。确认观战？')
-      : t('这是测试房间，不计入任何记录。确认加入？');
-    if (await confirmDialog({ title: t('测试'), text })) {
-      return net.request(type, { code: key, testAck: true });
-    }
-  }
 }
 
 const FALLBACK_TIPS = [
@@ -1177,3 +1133,5 @@ export function LobbyScreen() {
     ${dbOpen && extras ? html`<${ProtocolDatabase} onClose=${() => setDbOpen(false)} />` : null}
   </div>`;
 }
+
+export { parseRoomParam, recentRooms, rememberRoom, joinKnown } from '../ui/roomJoin.js';

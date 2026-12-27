@@ -206,7 +206,15 @@ export function installTrajectory(match, { directory = process.env.SP_TRAJECTORY
     return null;
   }
 
-  function candidatesFor(playerId, action) {
+  function candidatesFor(playerId, action, before) {
+    if (action.t === 'g.buy' || action.t === 'g.sell') {
+      const ps = match.players.get(playerId);
+      if (ps._gate()) return [];
+      const buys = ps.shop.slots.flatMap((_, slot) => ps._buyQuote(slot).ok ? [{ t: 'g.buy', slot }] : []);
+      const sales = [...before.own.hand, ...before.own.temp, ...before.own.board]
+        .filter(p => p?.kind === 'chess').map(({ uid }) => ({ t: 'g.sell', uid }));
+      return [...buys, ...sales];
+    }
     if (action.t === 'g.band' && match.phase === 'BAND_DRAFT' && match.draftTurn() === playerId
       && !match.draft.picks[playerId]) {
       return match.gd.bandIds().filter(id => match.gd.bandAllowed(id) && !match.bandTaken(id, playerId))
@@ -227,7 +235,7 @@ export function installTrajectory(match, { directory = process.env.SP_TRAJECTORY
     try {
       before = stateFor(playerId);
       intent = copy(action);
-      legalCandidates = candidatesFor(playerId, intent);
+      legalCandidates = candidatesFor(playerId, intent, before);
     } catch (error) { closeWriter(writer, 'capture-error'); warn(error); }
     writer.active = true;
     let result, returned = false;

@@ -15,7 +15,8 @@
 
 import { resolveUvTable } from './atlas.js';
 import { parseObj } from './obj.js';
-import { readSceneBuffer } from './sceneTransport.js';
+import { readSceneBuffer, SCENE_TRANSPORT_LIMITS } from './sceneTransport.js';
+import { splitHashedPath } from '../../../../shared/assetPaths.js';
 
 export const THREE_URL = '/vendor/three.module.js';
 
@@ -101,10 +102,14 @@ export async function boardArtListed(assets) {
 }
 
 async function fetchText(url) {
-  try { const r = await fetch(url, { cache: 'no-cache' }); return r.ok ? await r.text() : null; } catch { return null; }
+  try { const r = await fetch(url, { cache: assetCacheMode(url) }); return r.ok ? await r.text() : null; } catch { return null; }
 }
+function assetCacheMode(url) {
+  return splitHashedPath(url).hash ? 'default' : 'no-cache';
+}
+
 async function fetchJson(url) {
-  try { const r = await fetch(url, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; }
+  try { const r = await fetch(url, { cache: assetCacheMode(url), priority: url.includes('/local/scene/') ? 'high' : 'auto' }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 
 /**
@@ -123,15 +128,15 @@ export function loadBoardPack(assets) {
     const dUrl = url(...PACK_IMAGES.D);
     if (!dUrl) return null;
     const images = {};
-    await Promise.all(Object.entries(PACK_IMAGES).map(async ([k, [g, n]]) => {
+    // Materials and static meshes do not depend on image decoding. Only gates need the prefab.
+    const atlas = Promise.all(Object.entries(PACK_IMAGES).map(async ([k, [g, n]]) => {
       const u = url(g, n);
       if (!u) return;
       const img = await assets.image(u, { retry: true }).catch(() => null);
       if (img && (img.width || img.naturalWidth) > 0) images[k] = img;
     }));
-    if (!images.D) return null;
     const dir = dUrl.replace(/\/[^/]*$/, '');
-    const [tiles, theme, fxMats, fxPrefab, trapMats] = await Promise.all([
+    const metadata = Promise.all([
       fetchJson(`${dir}/tiles.json`),
       (async () => { const u = url('map/autochess', 'materials'); return u ? fetchJson(u) : null; })(),
       (async () => { const u = url('map/fx', 'materials'); return u ? fetchJson(u) : null; })(),
@@ -139,21 +144,25 @@ export function loadBoardPack(assets) {
       (async () => { const u = url('mesh/trap_110', 'materials'); return u ? fetchJson(u) : null; })(),
     ]);
     const meshes = { gate: {} };
-    await Promise.all(Object.entries(PACK_MESHES).map(async ([k, [g, n]]) => {
+    const geometry = Promise.all(Object.entries(PACK_MESHES).map(async ([k, [g, n]]) => {
       const u = url(g, n);
       const text = u ? await fetchText(u) : null;
       const m = text ? parseObj(text) : null;
       if (m) meshes[k] = m;
     }));
-    const prefab = Array.isArray(fxPrefab) ? fxPrefab : [];
-    await Promise.all(Object.entries(GATE_NODES).map(async ([slot, node]) => {
-      const rec = prefab.find((p) => p && p.name === node && (node !== 'Start_back' || p.parent === '[opt]start_box'));
-      const key = rec && typeof rec.mesh === 'string' ? rec.mesh : node;
-      const u = url('map/fx', key);
-      const text = u ? await fetchText(u) : null;
-      const m = text ? parseObj(text) : null;
-      if (m) meshes.gate[slot] = { mesh: m, material: rec && Array.isArray(rec.materials) ? rec.materials[0] || null : null };
-    }));
+    const gates = metadata.then(async ([,,, fxPrefab]) => {
+      const prefab = Array.isArray(fxPrefab) ? fxPrefab : [];
+      await Promise.all(Object.entries(GATE_NODES).map(async ([slot, node]) => {
+        const rec = prefab.find((p) => p && p.name === node && (node !== 'Start_back' || p.parent === '[opt]start_box'));
+        const key = rec && typeof rec.mesh === 'string' ? rec.mesh : node;
+        const u = url('map/fx', key);
+        const text = u ? await fetchText(u) : null;
+        const m = text ? parseObj(text) : null;
+        if (m) meshes.gate[slot] = { mesh: m, material: rec && Array.isArray(rec.materials) ? rec.materials[0] || null : null };
+      }));
+    });
+    const [[tiles, theme, fxMats,, trapMats]] = await Promise.all([metadata, atlas, geometry, gates]);
+    if (!images.D) return null;
     return {
       key: `${dUrl}#${tiles?.version || 0}`,
       images, meshes, tiles: isObj(tiles) ? tiles : null, uv: resolveUvTable(isObj(tiles) ? tiles : null),
@@ -305,7 +314,34 @@ export function sceneGroupRects(chunks) {
 }
 
 async function fetchBuffer(url) {
-  try { const r = await fetch(url, { cache: 'no-cache' }); return r.ok ? await r.arrayBuffer() : null; } catch { return null; }
+  try { const r = await fetch(url, { cache: assetCacheMode(url), priority: 'high' }); return r.ok ? await r.arrayBuffer() : null; } catch { return null; }
+}
+
+/** An optional gzip payload keeps its compression even when an intermediary requests identity encoding. */
+async function fetchPackedScene(url, size) {
+  if (!url || typeof DecompressionStream !== 'function' || !Number.isSafeInteger(size)
+    || size < 1 || size > SCENE_TRANSPORT_LIMITS.maxBytes) return null;
+  try {
+    const res = await fetch(url, { priority: 'high' });
+    if (!res.ok || !res.body) return null;
+    const reader = res.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return offset === size ? bytes.buffer : null;
+      if (value.byteLength > size - offset) { await reader.cancel(); return null; }
+      bytes.set(value, offset);
+      offset += value.byteLength;
+    }
+  } catch { return null; }
+}
+
+async function loadSceneBuffer(doc, sceneUrl) {
+  const packed = await fetchPackedScene(sceneUrl('binGzip'), doc.binBytes);
+  if (packed) return packed;
+  return doc.binParts === undefined ? fetchBuffer(sceneUrl('bin'))
+    : readSceneBuffer(doc, key => { const u = sceneUrl(key); return u ? fetchBuffer(u) : null; });
 }
 
 const sceneCache = new Map();
@@ -333,11 +369,6 @@ export function loadScenePack(assets, stageId) {
     const group = sceneGroup(stageId);
     const doc = await fetchJson(url(group, 'scene'));
     if (!isObj(doc) || doc.version !== SCENE_VERSION) return null;
-    const buf = doc.binParts === undefined ? await fetchBuffer(url(group, 'bin'))
-      : await readSceneBuffer(doc, key => { const u = url(group, key); return u ? fetchBuffer(u) : null; });
-    if (!buf) return null;
-    const chunks = parseSceneChunks(doc, buf);
-    if (!chunks || !chunks.length) return null;
     const img = async (u) => {
       if (!u) return null;
       const i = await assets.image(u, { retry: true }).catch(() => null);
@@ -347,12 +378,15 @@ export function loadScenePack(assets, stageId) {
     const namesOf = (...keys) => [...new Set(Object.values(mats).flatMap((m) => keys.map((k) => (isObj(m) && typeof m[k] === 'string' ? m[k] : null))).filter(Boolean))];
     const names = namesOf('map', 'emissionMap'), dataNames = namesOf('normalMap', 'glossMap');
     const pages = Math.max(0, Math.min(16, doc.lightmaps | 0));
-    const [texList, dataList, lm, env] = await Promise.all([
+    const [buf, texList, dataList, lm, env] = await Promise.all([
+      loadSceneBuffer(doc, key => url(group, key)),
       Promise.all(names.map((n) => img(url(SCENE_TEX_GROUP, n)))),
       Promise.all(dataNames.map((n) => img(url(SCENE_TEX_GROUP, n)))),
       Promise.all(Array.from({ length: pages }, (_, i) => img(url(group, `lm${i}`)))),
       isObj(doc.env) ? img(url(group, 'env')) : null,
     ]);
+    const chunks = parseSceneChunks(doc, buf);
+    if (!chunks?.length) return null;
     const tex = {}, data = {};
     names.forEach((n, i) => { if (texList[i]) tex[n] = texList[i]; });
     dataNames.forEach((n, i) => { if (dataList[i]) data[n] = dataList[i]; });

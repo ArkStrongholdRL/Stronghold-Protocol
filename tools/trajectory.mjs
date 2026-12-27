@@ -1,12 +1,13 @@
 // Verify server-side trajectory JSONL without importing it into training or publishing it.
-import { createReadStream } from 'node:fs';
+import { createReadStream, realpathSync } from 'node:fs';
 import { stat, readdir, open, appendFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { SCHEMA, BATTLE_SETTLEMENT } from '../server/match/trajectory.js';
 
-async function verify(file) {
+export async function verify(file) {
   const info = await stat(file);
   if (!info.isFile() || info.size === 0 || info.size > 64 * 1024 * 1024) throw new Error('Empty, non-file or oversized capture');
   const fd = await open(file, 'r');
@@ -145,4 +146,10 @@ async function main() {
   console.log(JSON.stringify({ files: reports }, null, 2));
 }
 
-main().catch(error => { console.error(error.message); process.exitCode = 1; });
+const invoked = (() => {
+  try { return pathToFileURL(realpathSync(process.argv[1] || '')).href; }
+  catch { return null; }
+})();
+if (import.meta.url === invoked) {
+  main().catch(error => { console.error(error.message); process.exitCode = 1; });
+}

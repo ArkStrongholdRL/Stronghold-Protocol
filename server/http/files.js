@@ -67,7 +67,7 @@ const TEXT_LIKE = new Set(['.html', '.htm', '.js', '.mjs', '.css', '.json', '.ma
 
 const GZIP_MIN_BYTES = 512;
 const GZIP_CACHE_MAX_FILE = 8 << 20;      // larger files are compressed as a stream on the fly
-const GZIP_CACHE_MAX_TOTAL = 96 << 20;    // both encodings together
+const GZIP_CACHE_MAX_TOTAL = 48 << 20;    // both encodings together
 /**
  * Brotli quality of the on-the-fly compression: faster than gzip-6 and smaller — measured on this repository against
  * gzip-6: .skel −27 %, data/*.json −26 %, vendor −14 %, public/js and server/sim −5 %, .atlas −7 %. Quality 11 would gain
@@ -147,6 +147,13 @@ export class CompressCache {
 
   store(key, buf) {
     if (buf.length > this.maxTotal) return;
+    // A short zlib view can retain a whole output slab. Cache an unpooled
+    // copy only when the backing allocation exceeds the LRU charge.
+    if (buf.buffer.byteLength !== buf.length) {
+      const compact = Buffer.alloc(buf.length);
+      buf.copy(compact);
+      buf = compact;
+    }
     this.map.set(key, buf);
     this.total += buf.length;
     for (const [k, v] of this.map) {
