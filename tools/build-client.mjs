@@ -10,6 +10,13 @@ import { rollup } from 'rollup';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '.cache/client-build');
+// A deployment points to its own revision, even after the branch advances.
+const revision = process.env.SP_SOURCE_REV;
+if (revision && !/^[0-9a-f]{40}$/.test(revision)) throw new Error('SP_SOURCE_REV requires a full commit SHA');
+const pinSource = text => revision ? text.replaceAll(
+  'https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/deploy/huawei',
+  'https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/' + revision,
+) : text;
 const sourceIndex = process.argv[2] || path.join(root, 'public/index.html');
 await fs.rm(out, { recursive: true, force: true });
 await fs.mkdir(path.join(out, 'assets'), { recursive: true });
@@ -51,6 +58,7 @@ const browserPlugin = () => ({ name: 'browser-module-contracts', setup(b) {
   b.onLoad({ filter: /\.js$/ }, async args => {
     if (args.path === path.join(root, 'server/sim/nodeData.js')) throw new Error('Node-only simulation loader entered browser build');
     let original = await fs.readFile(args.path, 'utf8');
+    if (args.path === path.join(root, 'public/js/screens/title.js')) original = pinSource(original);
     if (args.path === path.join(root, 'server/sim/simdata.js')) {
       const branch = parse(original, { ecmaVersion: 'latest', sourceType: 'module' }).body.find(n =>
         n.type === 'IfStatement' && n.test.type === 'Identifier' && n.test.name === 'IS_NODE');
@@ -176,7 +184,12 @@ for (const file of output) {
   const code = file.code.replace(/(["'])\.\/((?:chunk|main)-[a-f0-9]+\.js)\1/g, (_, q, name) => q + './' + versionedJs(name) + q);
   await fs.writeFile(path.join(out, 'assets', file.fileName), code);
 }
-let html = await fs.readFile(sourceIndex, 'utf8');
+let html = pinSource(await fs.readFile(sourceIndex, 'utf8'));
+const about = await fs.readFile(path.join(root, 'public/about.html'), 'utf8');
+await fs.writeFile(path.join(out, 'about.html'), pinSource(about));
+for (const file of ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.md']) {
+  await fs.copyFile(path.join(root, file), path.join(out, file.replace(/\.md$/, '') + '.txt'));
+}
 const cssPaths = [...html.matchAll(/<link rel="stylesheet" href="(\/css\/[^"?]+)"\s*\/>/g)].map(m => m[1]);
 if (!cssPaths.length || !html.includes('src="/js/main.js"')) {
   throw new Error('Use the unbundled client index as the build input');
