@@ -1,0 +1,43 @@
+/* screens/harness.css — the Harness room (a real device's match): a plain scrolling column, and its lobby entry. */
+.hz-entry { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); z-index: 5;
+  padding: 6px 16px; color: var(--text-md); background: var(--bg-glass); border: 1px solid var(--line-2); cursor: pointer; font-size: 14px; }
+.hz-entry:hover { color: var(--text-hi); border-color: var(--mint-500); }
+.hz-join { display: flex; flex-direction: column; gap: 12px; min-width: min(360px, 80vw); }
+.hz-join label { display: flex; flex-direction: column; gap: 4px; color: var(--text-lo); }
+.hz-join input { padding: 8px; font-size: 16px; color: var(--text-hi); background: var(--bg-2); border: 1px solid var(--line-2); }
+.screen.harness { display: block; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px); color: var(--text-md); background: var(--bg-0); font-size: 14px; user-select: none; }
+.harness > * { max-width: 960px; margin-left: auto; margin-right: auto; }
+.hz-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hz-head h1 { margin: 0; font-size: 20px; color: var(--text-hi); flex: 1; }
+.hz-status { min-height: 20px; margin-top: 6px; margin-bottom: 6px; color: var(--amber); }
+.hz-wait { padding: 48px 0; text-align: center; font-size: 18px; }
+.hz-body { display: flex; flex-direction: column; gap: 10px; }
+.hz-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hz-stats b { color: var(--text-hi); }
+.hz-warn { padding: 8px; border: 1px solid var(--amber); color: var(--amber); }
+.hz-note { margin: 4px 0; color: var(--text-lo); }
+.hz-bond { padding: 2px 8px; border: 1px solid var(--line); color: var(--text-lo); }
+.hz-bond.is-active { border-color: var(--mint-500); color: var(--text-hi); }
+.hz-gate { min-width: 4em; }
+.hz-enemy { display: inline-flex; align-items: center; gap: 4px; }
+.hz-field { display: grid; grid-template-columns: repeat(var(--hz-cols), minmax(0, 1fr)); gap: 2px; }
+.hz-tile { position: relative; aspect-ratio: 1; min-width: 0; padding: 0; overflow: hidden; background: var(--bg-2); border: 1px solid transparent; }
+.hz-tile--void { background: var(--bg-ink); }
+.hz-tile--high { background: var(--bg-4); }
+.hz-tile--lane { background: var(--bg-3); }
+.hz-tile--gate { background: #5a1f1f; }
+.hz-tile--goal { background: #1f3a5a; }
+.hz-tile.is-deploy { border-color: var(--mint-700); }
+.hz-tile.is-selected, .hz-slot.is-selected { outline: 2px solid var(--amber); }
+.hz-tile .uthumb, .hz-slot .uthumb { max-width: 100%; max-height: 100%; }
+.hz-dir { position: absolute; right: 1px; bottom: 0; color: var(--amber); font-style: normal; }
+.hz-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.hz-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; min-width: 0; color: var(--text-md);
+  background: var(--bg-2); border: 1px solid var(--line); }
+.hz-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 112px; padding: 4px; border: 1px solid var(--line); }
+.hz-card.is-sold { opacity: .45; }
+.hz-face { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text-md); background: none; border: 0; text-align: center; }
+.hz-detail { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; user-select: text; }
+.hz-detail b { color: var(--text-hi); }
+.hz-pick { padding: 8px; border: 1px solid var(--amber); position: sticky; bottom: 0; background: var(--bg-1); }
+.hz-actions { padding-bottom: 24px; }

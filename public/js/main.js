@@ -70,6 +70,7 @@ import { StatsHost, useStatsOpen } from './ui/statsEntry.js';
 import { LobbyPluginHost } from './ui/pluginTag.js';
 import { CoveredVersionVote } from './ui/versionVote.js';
 import { installRehearsal } from './battle/rehearsal.js';
+import { installHarness } from './harness/session.js';
 import { recordResult, installStatsRecorder } from './ui/stats.js';
 import { installLoadoutSync, installOwnershipSync, installDiySync, installSkinsSync, installCardSync, installSettingsViews, loadoutStore } from './ui/loadoutSync.js';
 import { startBuildGuard } from './ui/buildGuard.js';
@@ -89,7 +90,8 @@ const EMOTE_KEEP = 20;
 const lobbyScreen = deferredView(() => import('./screens/lobby.js').then((m) => m.LobbyScreen));
 const roomScreen = deferredView(() => import('./screens/room.js').then((m) => m.RoomScreen));
 const gameScreen = deferredView(() => import('./screens/game.js').then((m) => m.GameScreen));
-const SCREENS = { lobby: lobbyScreen.Deferred, room: roomScreen.Deferred, game: gameScreen.Deferred };
+const harnessScreen = deferredView(() => import('./screens/harness.js').then((m) => m.HarnessScreen));
+const SCREENS = { lobby: lobbyScreen.Deferred, room: roomScreen.Deferred, game: gameScreen.Deferred, harness: harnessScreen.Deferred };
 const warmLobby = () => { void lobbyScreen.warm().catch(() => {}); };
 
 /** Copy of a server message without transport fields. */
@@ -494,6 +496,7 @@ async function boot() {
   }));
 
   wireNet();
+  installHarness();
   installStatsRecorder(store); // follows the match on screen, so a 放弃模拟 can be recorded (ui/stats.js)
   // Register content-set sync before the pref syncs so room.contentReady is always sent before room.loadout / room.diy
   // when entering a room whose modded/version content set is already ready from lobby preview.
