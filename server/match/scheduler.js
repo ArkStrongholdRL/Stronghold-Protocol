@@ -37,6 +37,8 @@ export class RealScheduler {
     this.disposed = false;
   }
 
+  get idle() { return !this.disposed && !this._timeouts.size && !this._intervals.size; }
+
   now() {
     try { return Number(this._now()) || Date.now(); } catch { return Date.now(); }
   }

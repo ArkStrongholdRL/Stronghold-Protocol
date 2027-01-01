@@ -4,6 +4,7 @@
 // = elimination (_quit), dispose.
 // Installed on Match.prototype by server/match/Match.js (a method container: never instantiated; `this` is the match).
 
+import { scheduleSoloSleep, cancelSoloSleep } from '../soloSleep.js';
 import { normalizeController, sameController } from '../../../shared/playerController.js';
 import { C2S } from '../../../shared/protocol.js';
 import { PHASE, ERR } from '../../../shared/constants.js';
@@ -212,6 +213,7 @@ export class MatchPlatform {
       this._peekForget(playerId);
       this.markPublic();
     });
+    scheduleSoloSleep(this);
   }
 
   // Platform metadata: source changes do not change gameplay or enable engine autoplay.
@@ -230,6 +232,7 @@ export class MatchPlatform {
   onReconnect(playerId) {
     const ps = this.players.get(playerId);
     if (!ps || ps.isBot || ps.left || this.disposed) return;
+    cancelSoloSleep(this);
     this.guard(() => {
       const was = ps.connected;
       ps.connected = true;
@@ -266,6 +269,7 @@ export class MatchPlatform {
   onLeave(playerId) {
     const ps = this.players.get(playerId);
     if (!ps || ps.isBot || ps.left || this.disposed) return;
+    cancelSoloSleep(this);
     this.guard(() => {
       ps.left = true;
       this.cancelSetupVote();
@@ -341,6 +345,7 @@ export class MatchPlatform {
   }
 
   dispose() {
+    cancelSoloSleep(this);
     if (this.disposed) return;
     this.disposed = true;
     this.externalAI?.close();
