@@ -133,7 +133,9 @@ function Room({ h, d }) {
   const pieces = visiblePieces(own);
   const all = [...pieces.hand, ...pieces.temp, ...pieces.board];
   const shopSlots = list(own.shop?.slots);
-  const selected = sel?.area === 'shop' ? null : all.find((p) => p.uid === sel?.uid) || null;
+  // a slot the device could not identify has no uid: shown, never selected or acted on
+  const selected = sel && sel.area !== 'shop' && Number.isSafeInteger(sel.uid) ? all.find((p) => p.uid === sel.uid) || null : null;
+  const selectedUid = selected?.uid ?? null;
   const canMove = frame.manualLayout && !locked && selected && selected.kind !== 'item' && (sel.area === 'board' || sel.area === 'hand');
   const offer = sel?.area === 'shop' ? shopSlots[sel.slot] : null;
   const allowed = (action) => !locked && !resolveAction(frame, action).error;
@@ -152,11 +154,12 @@ function Room({ h, d }) {
     else act({ type: 'equip', itemUid, targetUid: target.uid });
   };
   const onPiece = (area) => (piece) => {
+    if (!Number.isSafeInteger(piece.uid)) return;
     if (itemUid !== null && piece.kind === 'chess' && area !== 'temp') { equip(piece); return; }
     reset(); setSel({ area, uid: piece.uid });
   };
   const onTile = (row, col) => {
-    if (canMove && Object.hasOwn(own.deployTiles || {}, `${row},${col}`)) setTile({ row, col });
+    if (canMove && !pieces.board.some((p) => p.row === row && p.col === col && !Number.isSafeInteger(p.uid)) && Object.hasOwn(own.deployTiles || {}, `${row},${col}`)) setTile({ row, col });
   };
   const onHandSlot = (idx, piece) => {
     if (piece) onPiece('hand')(piece);
@@ -214,17 +217,17 @@ function Room({ h, d }) {
       return html`<span class="hz-bond" key=${i}>${record(d, 'factions', id)?.name || f?.name || id || t('未知')}</span>`;
     })}</div>` : null}
     <${Panel} title=${t('敌情')}><${Enemies} d=${d} own=${own} /><//>
-    <${Panel} title=${t('战场')}><${Field} d=${d} frame=${frame} field=${field} selected=${sel?.uid} moving=${moving && canMove} tile=${tile} onTile=${onTile} onPiece=${onPiece('board')} /><//>
+    <${Panel} title=${t('战场')}><${Field} d=${d} frame=${frame} field=${field} selected=${selectedUid} moving=${moving && canMove} tile=${tile} onTile=${onTile} onPiece=${onPiece('board')} /><//>
     <${Panel} title=${t('手牌')}>
       <div class="hz-slots">${Array.from({ length: HAND_SLOTS }, (_, i) => {
         const p = list(own.hand)[i];
-        return html`<button type="button" key=${i} data-hand=${i} class=${['hz-slot', p && p.uid === sel?.uid && 'is-selected'].filter(Boolean).join(' ')}
+        return html`<button type="button" key=${i} data-hand=${i} class=${['hz-slot', p && p.uid === selectedUid && 'is-selected'].filter(Boolean).join(' ')}
           onClick=${() => onHandSlot(i, p)}>${p ? html`<${Face} d=${d} piece=${p} /><small>${pieceName(d, p)}</small>` : null}</button>`;
       })}</div>
       <p class="hz-note">${t('装备栏')}</p>
       <div class="hz-slots">${Array.from({ length: TEMP_SLOTS }, (_, i) => {
         const p = list(own.temp)[i];
-        return html`<button type="button" key=${i} data-temp=${i} class=${['hz-slot', p && (p.uid === sel?.uid || p.uid === itemUid) && 'is-selected'].filter(Boolean).join(' ')}
+        return html`<button type="button" key=${i} data-temp=${i} class=${['hz-slot', p && (p.uid === selectedUid || p.uid === itemUid) && 'is-selected'].filter(Boolean).join(' ')}
           onClick=${() => p && onPiece('temp')(p)}>${p ? html`<${Face} d=${d} piece=${p} /><small>${pieceName(d, p)}</small>` : null}</button>`;
       })}</div>
     <//>
