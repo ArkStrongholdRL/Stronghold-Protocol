@@ -40,6 +40,8 @@ SP_SOURCE_REV="$(git rev-parse HEAD)" npm run build:client
 
 ## 真机房间
 
+默认隐藏大厅的真机房间入口。需要联调时，通过 `/?harness=1` 进入大厅。该参数仅控制按钮显示，连接仍需房间号和一次性配对码。
+
 协议与范围见 [HARNESS.md](HARNESS.md)。没有新增依赖和环境变量。部署时同时更新服务端与客户端：
 
 - 服务端新增 `server/harness.js`、`shared/harness.js`，修改 `server/lobby.js`、`shared/protocol.js`、`shared/plugins/ui.js`。裁剪生产包时须包含两个新文件。更新后需重启服务，现有房间和对局会中断。

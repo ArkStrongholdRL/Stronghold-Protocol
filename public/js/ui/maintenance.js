@@ -9,7 +9,7 @@ import { useStore } from '../store.js';
 import { useDocClass } from './device.js';
 import { t, tParts, N_ } from '../../../shared/i18n.js';
 
-const DEFAULT_MESSAGE = N_('服务器即将更新维护，请及时结束当前对局。');
+const DEFAULT_MESSAGE = N_('届时所有对局将中断，离线保留的对局也将失效，请提前结束对局。');
 export const MAINTENANCE_URGENT_MS = 60_000;
 /** A fresh reading this close to the one shown is the same countdown (request time jitter). */
 const SAME_DEADLINE_MS = 2_000;
@@ -60,10 +60,10 @@ export function watchPageReturn(fn, win = globalThis) {
 
 export function MaintenanceBanner() {
   const notice = useStore((s) => s.maintenance);
-  useTicker(notice ? 500 : 0);
-  useDocClass('sp-maint', !!notice);
-  if (!notice) return null;
-  const left = notice.deadline - Date.now();
+  const left = notice ? notice.deadline - Date.now() : 0;
+  useTicker(left > 0 ? 500 : 0);
+  useDocClass('sp-maint', left > 0);
+  if (!notice || left <= 0) return null;
   const urgent = left <= MAINTENANCE_URGENT_MS;
   const time = t('{y}年{m}月{d}日{hm}', beijingTime(notice.scheduledAt));
   const message = t(notice.message || DEFAULT_MESSAGE);
