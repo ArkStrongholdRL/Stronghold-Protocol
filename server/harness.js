@@ -38,6 +38,9 @@ export class HarnessRooms {
 
   has(session) { return this.byPlayer.has(session.playerId); }
 
+  /** Paired pages: people operating a device match now (/healthz `onlineHumans`). */
+  operators() { return [...this.rooms.values()].filter((r) => r.operator).length; }
+
   handle(session, msg) {
     switch (msg.t) {
       case 'harness.create': return this.create(session, msg);

@@ -28,6 +28,7 @@
 //   http/buildTag.js   the build tag of the served browser runtime (/healthz `build`, public/js/ui/buildGuard.js)
 //   http/routes.js     the request listener: security headers, 414 / 400, the plugin studio (/studio/, studio/index.js —
 //                      this machine and the local network only), 405, GET /healthz → JSON status, else static
+//   maintenance.js     the scheduled-maintenance notice file (SP_MAINTENANCE_FILE), reported by /healthz
 //   http/traffic.js    the traffic counters: bytes sent per category (assets / audio / code / data) and on the
 //                      WebSocket, since the start (GET /healthz?traffic=1)
 //   http/common.js     what every answer shares: security headers, URL split, error page, JSON replies, bare 400
@@ -71,6 +72,7 @@ import { createAssetIndex } from './http/assetIndex.js';
 import { createManifestViews } from './http/assetViews.js';
 import { answerClientError } from './http/common.js';
 import { createEventLoopMonitor } from './health/eventLoop.js';
+import { createMaintenanceWatch } from './maintenance.js';
 import { createRoomWorkerPool } from './workers/roomPool.js';
 import { lanUrls, displayHost, isProcessEntry, runMain } from './http/boot.js';
 
@@ -94,6 +96,7 @@ export {
  *   roomCode?: string | null,
  *   assetIndex?: boolean | { cacheFile?: string | null, delayMs?: number }, studio?: boolean,
  *   matchHost?: object, versions?: { enabled?: 'all' | string[], default?: string, maxHosts?: number },
+ *   maintenanceFile?: string | null,
  * }} [opts]
  *   assetIndex: the content-hash index (default on; false or SP_ASSET_INDEX=0: off — config.js assetIndexOptionsFrom);
  *   studio: the plugin studio at /studio/ (default on for this machine and the local network — SP_STUDIO=local|off;
@@ -102,6 +105,7 @@ export {
  *   version hosts' too; versions: the official versions this server offers (http/config.js versionsFrom; DESIGN §35.23);
  *   versionVoteMs / versionRetryMs: the version vote's answer window and the guard after a declined or expired vote (tests;
  *   server/lobby.js header "Official versions")
+ *   maintenanceFile: the scheduled-maintenance notice (default SP_MAINTENANCE_FILE; server/maintenance.js);
  *   roomCode: a fixed alliance key for every new room (--room-code; four letters or digits — config.js parseRoomCode);
  * @returns {Promise<{ port: number, host: string, url: string, server: http.Server, wss: import('ws').WebSocketServer,
  *                     lobby: import('./lobby.js').Lobby, network: import('./net.js').Network,
@@ -200,8 +204,11 @@ export async function startServer(opts = {}) {
   resetBuildTag();
   buildTag(ROOT, { servedVersionDirs: versions.servedDirs() });
 
+  const maintenance = createMaintenanceWatch({ file: opts.maintenanceFile ?? process.env.SP_MAINTENANCE_FILE, log });
+  await maintenance.start();
+
   const traffic = createTrafficCounter();
-  const server = http.createServer(createRequestHandler({ serveStatic, csp: process.env.SP_CSP === 'off' ? null : siteCsp(publicDir), health: { startedAt, network, registry, lobby, content, traffic, assetIndex, views, trusted:trustedRuntime?.health, versions, versionHosts }, log, trustProxy: network.opts.trustProxy, studio, trustedRuntime }));
+  const server = http.createServer(createRequestHandler({ serveStatic, csp: process.env.SP_CSP === 'off' ? null : siteCsp(publicDir), health: { startedAt, network, registry, lobby, content, traffic, assetIndex, views, trusted:trustedRuntime?.health, versions, versionHosts, maintenance }, log, trustProxy: network.opts.trustProxy, studio, trustedRuntime }));
   server.on('clientError', answerClientError);
   const wss = attachWebSocket(server, { network, log, traffic });
 
@@ -252,6 +259,7 @@ export async function startServer(opts = {}) {
     assetIndex?.close();
     studio?.close();
     eventLoop?.close();
+    maintenance.close();
     await simPool?.close();
     await trustedRuntime?.close();
     throw e;
@@ -275,6 +283,7 @@ export async function startServer(opts = {}) {
       // after the lobby: every room is gone, so no rehearsal can still be waiting on a thread
       try { await simPool?.close(); } catch (e) { log.error('[shutdown] simulation pool', e); }
       eventLoop?.close();
+      maintenance.close();
       network.close();
       assetIndex?.close();
       studio?.close();

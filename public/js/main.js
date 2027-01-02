@@ -73,7 +73,8 @@ import { installRehearsal } from './battle/rehearsal.js';
 import { installHarness } from './harness/session.js';
 import { recordResult, installStatsRecorder } from './ui/stats.js';
 import { installLoadoutSync, installOwnershipSync, installDiySync, installSkinsSync, installCardSync, installSettingsViews, loadoutStore } from './ui/loadoutSync.js';
-import { startBuildGuard } from './ui/buildGuard.js';
+import { fetchBuild, startBuildGuard } from './ui/buildGuard.js';
+import { MaintenanceBanner, maintenanceFromHealth, watchPageReturn } from './ui/maintenance.js';
 import { initLang, useLang, tickerText } from './ui/lang.js';
 import { t, N_, translateWire } from '../../shared/i18n.js';
 import { recordError, installTrafficMeter } from './diag.js';
@@ -413,6 +414,7 @@ function App() {
     <div class="app-bg" aria-hidden="true"></div>
     <${TrustedNotice} />
     <${ConnectionBanner} />
+    <${MaintenanceBanner} />
     <${TrajectoryNotice} />
     <${ToastHost} />
     <${UiHosts} />
@@ -566,15 +568,21 @@ async function boot() {
   // so instead (the connection banner offers 刷新页面) and reloads once the match — settlement screen included — is over,
   // so a running game is never thrown away.
   try {
-    startBuildGuard({
+    const guard = {
       inMatch: () => selectRoute(store.get()) === 'game',
       onStale: ({ waiting }) => { if (waiting) store.patch('ui', { buildStale: true }); },
-      // the same /healthz names how many plugins the server has: the title screen shows it before any hello
+      // the same /healthz names how many plugins the server has (the title screen shows it before any hello) and the
+      // scheduled maintenance (ui/maintenance.js)
       onHealth: (h) => {
         const n = pluginCount(h.content), notices = h.content?.notices === true;
         if (n !== store.get().installedPlugins || notices !== store.get().installedNotices) store.set({ installedPlugins: n, installedNotices: notices });
+        const maintenance = maintenanceFromHealth(h, store.get().maintenance);
+        if (maintenance !== (store.get().maintenance ?? null)) store.set({ maintenance });
       },
-    });
+    };
+    startBuildGuard(guard);
+    // a page coming back to the front asks at once; not a build check, so it never counts toward a reload
+    watchPageReturn(() => { void fetchBuild((url, init) => fetch(url, init), { onHealth: guard.onHealth }); });
   } catch (err) {
     console.warn('[app] build guard failed to start', err);
   }
