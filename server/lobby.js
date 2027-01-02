@@ -260,6 +260,7 @@ import { msg, wireMessage } from '../shared/i18n.js';
 import { DEFAULT_VERSION } from '../shared/versions.js';
 import { CARD_ROSTER, cardEntries, parseCardRoster } from '../shared/cardRoster.js';
 import { parseTestModeEnv, testModeGate, unrecognizedTestMode } from './testMode.js';
+import { HarnessRooms } from './harness.js';
 
 /** Room code alphabet: uppercase letters without I and O (and no digits, so no 0/1). */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -629,6 +630,7 @@ export class Lobby {
     /** per-network limit warnings: at most one log line per 10 s (the rest are counted) */
     this.limitLog = { at: -Infinity, suppressed: 0 };
     this.peerRelay = new PeerRelay({ now, log });
+    this.harness = new HarnessRooms({ now, options: this.opts.harness });
     this.publicDeliveries = new WeakMap();
     /** log lines said once (warnOnce) */
     this.told = new Set();
@@ -744,6 +746,7 @@ export class Lobby {
    */
   onHello(session, { resumed, repeat }) {
     if (!resumed && !repeat) return;
+    this.harness.onHello(session);
     const room = this.roomOf(session);
     if (!room) {
       if (session.notice) {
@@ -857,6 +860,11 @@ export class Lobby {
    * @param {{ from?: { seat: Seat, gen: number } | null } | null} [ctx]
    */
   handleMessage(session, msg, ctx = null) {
+    if (msg.t.startsWith('harness.')) return this.harness.handle(session, msg);
+    // a Harness room member takes no seat elsewhere (docs/HARNESS.md)
+    if ((msg.t === 'room.create' || msg.t === 'room.join' || msg.t === 'room.spectate') && this.harness.has(session)) {
+      return fail(ERR.BAD_MSG, 'in a harness room');
+    }
     switch (msg.t) {
       case 'room.create': return this.create(session, msg);
       case 'room.join': return this.join(session, msg);
@@ -915,6 +923,7 @@ export class Lobby {
 
   /** The session's socket closed. @param {import('./net.js').Session} session */
   onDisconnect(session) {
+    this.harness.onDisconnect(session);
     this.peerRelay.disconnect(session);
     this.clearResync(session.playerId); // the next resume resyncs immediately
     const room = this.roomOf(session);
@@ -967,6 +976,7 @@ export class Lobby {
     this.offContentStale?.();
     this.offStale = null;
     this.offContentStale = null;
+    this.harness.shutdown();
     for (const room of [...this.rooms.values()]) this.disposeRoom(room, reason);
     for (const t of this.graceTimers.values()) clearTimeout(t);
     this.graceTimers.clear();

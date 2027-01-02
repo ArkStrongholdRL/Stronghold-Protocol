@@ -11,6 +11,7 @@ import { isControllerDeclaration } from './playerController.js';
 import { isTestCommand } from './testMode.js';
 import { PLUGIN_OFFER_SLOTS } from './plugins/limits.js';
 import { LEADER_OPS_MAX } from './leaderOps.js';
+import { HARNESS_STATUSES, PAIR_CODE_RE, isRevision, isLegalActions, isHarnessState } from './harness.js';
 
 // ---- tiny validators -------------------------------------------------------
 const isInt = (v, lo = -Infinity, hi = Infinity) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -517,6 +518,16 @@ export const C2S = {
     controller: isControllerDeclaration, noReplace: isBool, claimAt: (v) => isNum(v, 0, Number.MAX_SAFE_INTEGER), delta: (v) => v == null || isInt(v, 0, 1e6),
     $optional: ['token', 'version', 'noReplace', 'claimAt', 'controller', 'delta'] },
   ping: { c: (v) => typeof v === 'number' && Number.isFinite(v) },
+  // Harness rooms (docs/HARNESS.md, server/harness.js). create / status / frame / result come from ArkHarness, join /
+  // act from the paired page, leave from either.
+  'harness.create': { version: (v) => isInt(v, 0, 1e6) },
+  'harness.join': { code: (v) => isStr(v, ROOM_CODE_LEN) && v.length === ROOM_CODE_LEN, pairCode: (v) => isStr(v, 22) && PAIR_CODE_RE.test(v) },
+  'harness.leave': {},
+  'harness.status': { status: (v) => HARNESS_STATUSES.includes(v) },
+  'harness.frame': { revision: isRevision, screen: (v) => isStr(v, 32), round: (v) => v === null || isInt(v, 0, 1e4), state: isHarnessState,
+    legalActions: isLegalActions, selectedUid: nullable((v) => isInt(v)), manualLayout: isBool, makeRoom: isBool, $optional: ['selectedUid'] },
+  'harness.act': { revision: isRevision, action: isPlain },
+  'harness.result': { revision: isRevision, accepted: isBool, error: (v) => isStr(v, 2000), $optional: ['error'] },
   // test: only the literal true (DESIGN §34.8). Omit it for a normal room — `false` is a bad field, so a
   // string cannot sneak in as "not a test". The server still refuses it unless SP_TEST_MODE is on.
   // difficulty: may be left out — the room starts at the server's default (server/lobby.js DEFAULT_DIFFICULTY) and the
@@ -702,6 +713,8 @@ export const S2C = [
   'welcome', 'ok', 'error', 'pong',
   'p2p.config', 'p2p.signal', 'p2p.frame',
   'room.state', 'room.closed',
+  'harness.created', 'harness.paired', 'harness.joined', 'harness.frame', 'harness.status', 'harness.act',
+  'harness.result', 'harness.closed',
   'm.public', 'm.private', 'm.field', 'm.toast', 'm.ticker', 'm.emote', 'm.result',
   // m.layer { playerId, bondId, add } — own live prep layer gain; ephemeral, never replayed on resync.
   'm.layer',

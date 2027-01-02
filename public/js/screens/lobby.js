@@ -47,6 +47,7 @@
 // config.json mode texts come localized from data.js.
 
 import { recentRooms, rememberRoom, joinKnown } from '../ui/roomJoin.js';
+import { HarnessEntry } from '../ui/harnessJoin.js';
 import { TestMark } from '../ui/testConsole.js';
 import { ResumeMatchButton } from '../ui/resumeMatch.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from '../../vendor/hooks.module.js';
@@ -1129,6 +1130,7 @@ export function LobbyScreen() {
       soloTime=${soloTimed === true ? { on: soloFree, onToggle: setSoloFreePref } : null}
       ladder=${regLadder} modeId=${regMode} onMode=${regOpen === 'solo' ? pickMode : () => {}} season=${season} />` : null}
     ${sweepOpen ? html`<${SweepReport} onClose=${() => setSweepOpen(false)} />` : null}
+    <${HarnessEntry} />
     ${achOpen ? html`<${AchievementDialog} onClose=${() => setAchOpen(false)} />` : null}
     ${dbOpen && extras ? html`<${ProtocolDatabase} onClose=${() => setDbOpen(false)} />` : null}
   </div>`;

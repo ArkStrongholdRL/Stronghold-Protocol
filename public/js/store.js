@@ -90,6 +90,8 @@ export const initialState = Object.freeze({
   installedNotices: false,
   session: { entered: false },
   room: null,
+  /** the paired Harness room (harness/session.js), or null */
+  harness: null,
   // welcome.testMode (DESIGN §34.8). The server omits the key when the switch is off; the client cannot set it.
   testMode: false,
   match: emptyMatch(),
@@ -119,6 +121,7 @@ export const store = createStore(initialState);
  */
 export function selectRoute(s) {
   if (!s?.session?.entered) return 'title';
+  if (s.harness) return 'harness';
   const phase = s.match?.public?.phase;
   if (phase && phase !== PHASE.LOBBY) return 'game';
   if (s.room?.inMatch) return 'game'; // match starting: m.public is on its way

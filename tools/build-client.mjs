@@ -14,7 +14,7 @@ const out = path.join(root, '.cache/client-build');
 const revision = process.env.SP_SOURCE_REV;
 if (revision && !/^[0-9a-f]{40}$/.test(revision)) throw new Error('SP_SOURCE_REV requires a full commit SHA');
 const pinSource = text => revision ? text.replaceAll(
-  'https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/deploy/huawei',
+  'https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/deploy',
   'https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/' + revision,
 ) : text;
 const sourceIndex = process.argv[2] || path.join(root, 'public/index.html');
