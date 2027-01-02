@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from '../../vendor/hooks.module.js';
 
-const FILES = ['chess', 'items', 'enemies', 'bonds', 'bands', 'bosses', 'stages', 'tokens', 'config', 'factions'];
+const FILES = ['chess', 'items', 'enemies', 'bonds', 'bands', 'bosses', 'stages', 'tokens', 'config', 'factions', 'choices'];
 const VERSION_DIR = '/data/versions/act3autochess-v3_1_1/';
 
 let pending = null;
@@ -16,7 +16,13 @@ async function loadOne(name) {
   return {};
 }
 
-const load = () => (pending ??= Promise.all(FILES.map(loadOne)).then((all) => Object.fromEntries(FILES.map((n, i) => [n, all[i]]))));
+const load = () => (pending ??= Promise.all(FILES.map(loadOne)).then((all) => {
+  const tables = Object.fromEntries(FILES.map((n, i) => [n, all[i]]));
+  const cards = tables.choices?.cards?.tactic;
+  tables.tactics = Object.fromEntries((Array.isArray(cards) ? cards : [])
+    .filter((card) => typeof card?.effectId === 'string').map((card) => [card.effectId, card]));
+  return tables;
+}));
 
 /** The record `id` of table `name`, or null. */
 export const record = (tables, name, id) => {

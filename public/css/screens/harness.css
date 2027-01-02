@@ -29,12 +29,14 @@
 .hz-tile--goal { background: #1f3a5a; }
 .hz-tile.is-deploy { border-color: var(--mint-700); }
 .hz-tile.is-selected, .hz-slot.is-selected { outline: 2px solid var(--amber); }
+.hz-tile.is-target { outline: 3px solid var(--mint-500); outline-offset: -3px; }
 .hz-tile .uthumb, .hz-slot .uthumb { max-width: 100%; max-height: 100%; }
 .hz-dir { position: absolute; right: 1px; bottom: 0; color: var(--amber); font-style: normal; }
 .hz-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .hz-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; min-width: 0; color: var(--text-md);
   background: var(--bg-2); border: 1px solid var(--line); }
 .hz-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 112px; padding: 4px; border: 1px solid var(--line); }
+.hz-card.hz-tactic { width: min(200px, 100%); justify-content: space-between; overflow-wrap: anywhere; }
 .hz-card.is-sold { opacity: .45; }
 .hz-face { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text-md); background: none; border: 0; text-align: center; }
 .hz-detail { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; user-select: text; }

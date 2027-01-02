@@ -2938,6 +2938,7 @@
   "装备栏": "Equipment rack",
   "装备给干员": "Equip to operator",
   "请点击手牌或战场上的干员": "Tap an operator in the hand or on the field",
+  "点原格转向，点其他干员换位，点空格移动": "Select the same tile to turn, another operator to swap, or an empty tile to move.",
   "点击可部署格移动；场上干员可点击空手牌位撤回": "Tap a deployable tile to move; tap an empty hand slot to withdraw",
   "装备已满，请选择要替换的槽位": "Equipment full: choose the slot to replace",
   "直接消耗，不替换": "Consume without replacing",

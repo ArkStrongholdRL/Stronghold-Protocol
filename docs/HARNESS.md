@@ -27,7 +27,7 @@ UTF-8 JSON 文本，入站每条上限 64 KiB（现有 `/ws` 限制）。先按�
 
 ## 界面范围
 
-显示最新帧的敌情、盟约、战场、手牌、装备栏、商店、机变和奖励。名称取自 `data/versions/act3autochess-v3_1_1/`（未启用该版本时取 `data/`）。查不到的 ID 显示“未知（ID）”。战场是格子图，不用 3D 场景，也不做战斗预演。[ASSUMED] 首领回合的镜像显示按 `fieldTile` 规则实现，尚无真机首领帧核对。
+显示最新帧的敌情、盟约、战场、手牌、装备栏、商店、机变和奖励。名称取自 `data/versions/act3autochess-v3_1_1/`（未启用该版本时取 `data/`）。查不到的 ID 显示“未知（ID）”。战术机变按 choices.json 中 cards.tactic 的 effectId 显示名称与效果。手动布阵时选中干员，点「移动」后可选原格转向、选其他干员换位，再选择朝向。普通点击仍可查看详情或装备。首领左右半场兼容 bossLeft / bossRight 和 bossL / bossR。战场是格子图，不用 3D 场景，也不做战斗预演。[ASSUMED] 首领回合的镜像显示按 `fieldTile` 规则实现，尚无真机首领帧核对。
 
 ## 联调
 

@@ -69,10 +69,9 @@ function Details({ d, piece, price }) {
 }
 
 /** The own half of the field. Boss rounds show it on the boss map; tiles stay board coordinates in every message. */
-function Field({ d, frame, selected, onTile, onPiece }) {
+function Field({ d, frame, field, selected, moving, tile, onTile, onPiece }) {
   const { match, self: own } = frame.state;
-  const boss = String(own.deployField || '').startsWith('boss');
-  const field = !boss ? 'normal' : String(own.deployField).endsWith('R') ? 'bossR' : 'bossL';
+  const boss = field !== 'normal';
   const stage = record(d, 'stages', match.stageId);
   const view = stage ? arenaField(stage, boss ? 'boss' : 'normal') : null;
   const tiles = own.deployTiles || {};
@@ -94,8 +93,8 @@ function Field({ d, frame, selected, onTile, onPiece }) {
         const piece = board.find((p) => p.row === row && p.col === col);
         const dir = piece?.dir && field === 'bossR' ? mirrorDir(piece.dir) : piece?.dir;
         return html`<button type="button" key=${`${sr},${sc}`} data-tile=${key}
-          class=${['hz-tile', view && `hz-tile--${fallbackTileClass(view, sr, sc)}`, Object.hasOwn(tiles, key) && 'is-deploy', piece && piece.uid === selected && 'is-selected'].filter(Boolean).join(' ')}
-          onClick=${() => (piece ? onPiece(piece) : onTile(row, col))}>
+          class=${['hz-tile', view && `hz-tile--${fallbackTileClass(view, sr, sc)}`, Object.hasOwn(tiles, key) && 'is-deploy', piece && piece.uid === selected && 'is-selected', tile?.row === row && tile.col === col && 'is-target'].filter(Boolean).join(' ')}
+          onClick=${() => (piece && !moving ? onPiece(piece) : onTile(row, col))}>
           ${piece ? html`<${Face} d=${d} piece=${piece} /><i class="hz-dir">${ARROW[dir] || ''}</i>` : null}
         </button>`;
       }))}
@@ -120,18 +119,22 @@ function Enemies({ d, own }) {
 function Room({ h, d }) {
   const frame = h.frame;
   const { match, self: own, config } = frame.state;
+  const field = ['bossR', 'bossRight'].includes(own.deployField) ? 'bossR'
+    : ['bossL', 'bossLeft'].includes(own.deployField) ? 'bossL' : 'normal';
   const locked = h.pending !== null || h.accepted;
   const [sel, setSel] = useState(null);       // { area, uid | slot }
   const [itemUid, setItem] = useState(null);  // equipment picked from the temp rack
+  const [moving, setMoving] = useState(false);
   const [tile, setTile] = useState(null);     // move target waiting for a direction
   const [replace, setReplace] = useState(null); // { itemUid, targetUid }
-  const reset = () => { setSel(null); setItem(null); setTile(null); setReplace(null); };
+  const reset = () => { setSel(null); setMoving(false); setItem(null); setTile(null); setReplace(null); };
   useEffect(() => { reset(); if (frame.selectedUid != null) setSel({ area: 'board', uid: frame.selectedUid }); }, [frame.revision]);
 
   const pieces = visiblePieces(own);
   const all = [...pieces.hand, ...pieces.temp, ...pieces.board];
   const shopSlots = list(own.shop?.slots);
   const selected = sel?.area === 'shop' ? null : all.find((p) => p.uid === sel?.uid) || null;
+  const canMove = frame.manualLayout && !locked && selected && selected.kind !== 'item' && (sel.area === 'board' || sel.area === 'hand');
   const offer = sel?.area === 'shop' ? shopSlots[sel.slot] : null;
   const allowed = (action) => !locked && !resolveAction(frame, action).error;
   const act = (action) => { if (allowed(action)) { actHarness(action); reset(); } };
@@ -150,10 +153,10 @@ function Room({ h, d }) {
   };
   const onPiece = (area) => (piece) => {
     if (itemUid !== null && piece.kind === 'chess' && area !== 'temp') { equip(piece); return; }
-    setSel({ area, uid: piece.uid }); setTile(null); setReplace(null); setItem(null);
+    reset(); setSel({ area, uid: piece.uid });
   };
   const onTile = (row, col) => {
-    if (selected && selected.kind !== 'item' && !locked && frame.manualLayout && Object.hasOwn(own.deployTiles || {}, `${row},${col}`)) setTile({ row, col });
+    if (canMove && Object.hasOwn(own.deployTiles || {}, `${row},${col}`)) setTile({ row, col });
   };
   const onHandSlot = (idx, piece) => {
     if (piece) onPiece('hand')(piece);
@@ -168,7 +171,7 @@ function Room({ h, d }) {
     if (!s) return null;
     const buy = use(legal((c) => c.name === 'buy' && c.slot === i));
     return html`<div class=${['hz-card', s.sold && 'is-sold'].filter(Boolean).join(' ')} key=${i}>
-      <button type="button" class="hz-face" onClick=${() => setSel({ area: 'shop', slot: i })}>
+      <button type="button" class="hz-face" onClick=${() => { reset(); setSel({ area: 'shop', slot: i }); }}>
         <${Face} d=${d} piece=${s} /><span>${pieceName(d, s)}</span><small>${s.sold ? t('已售出') : t('价格 {n}', { n: known(s.price) })}</small>
       </button>
       ${choose(buy, t('购买'))}
@@ -184,9 +187,10 @@ function Room({ h, d }) {
   const cards = list(match.sp?.cards).map((c, i) => {
     if (!c) return null;
     const pick = use(legal((cmd) => cmd.name === 'card' && cmd.slot === i));
-    const label = c.enemyKey ? named(d, 'enemies', c.enemyKey) : c.id ? pieceName(d, c) : t('未知');
-    return html`<div class=${['hz-card', c.soldOut && 'is-sold'].filter(Boolean).join(' ')} key=${i}>
-      <span class="hz-face"><span>${label}</span><small>${[c.tier && t('{n} 阶', { n: c.tier }), c.coin != null && t('赏金 {n}', { n: c.coin }), c.count > 1 && `×${c.count}`].filter(Boolean).join(' · ')}</small></span>
+    const tactic = !c.enemyKey && record(d, 'tactics', c.effectId || c.id);
+    const label = c.enemyKey ? named(d, 'enemies', c.enemyKey) : tactic?.name || named(d, 'tactics', c.effectId || c.id);
+    return html`<div class=${['hz-card', tactic && 'hz-tactic', c.soldOut && 'is-sold'].filter(Boolean).join(' ')} key=${i}>
+      <span class="hz-face"><span>${label}</span>${tactic?.desc ? html`<small>${tactic.desc}</small>` : null}<small>${[c.tier && t('{n} 阶', { n: c.tier }), c.coin != null && t('赏金 {n}', { n: c.coin }), c.count > 1 && `×${c.count}`].filter(Boolean).join(' · ')}</small></span>
       ${choose(pick, t('选择'))}
     </div>`;
   });
@@ -210,7 +214,7 @@ function Room({ h, d }) {
       return html`<span class="hz-bond" key=${i}>${record(d, 'factions', id)?.name || f?.name || id || t('未知')}</span>`;
     })}</div>` : null}
     <${Panel} title=${t('敌情')}><${Enemies} d=${d} own=${own} /><//>
-    <${Panel} title=${t('战场')}><${Field} d=${d} frame=${frame} selected=${sel?.uid} onTile=${onTile} onPiece=${onPiece('board')} /><//>
+    <${Panel} title=${t('战场')}><${Field} d=${d} frame=${frame} field=${field} selected=${sel?.uid} moving=${moving && canMove} tile=${tile} onTile=${onTile} onPiece=${onPiece('board')} /><//>
     <${Panel} title=${t('手牌')}>
       <div class="hz-slots">${Array.from({ length: HAND_SLOTS }, (_, i) => {
         const p = list(own.hand)[i];
@@ -227,6 +231,8 @@ function Room({ h, d }) {
     ${selected || offer ? html`<${Panel} title=${t('详情')}>
       <${Details} d=${d} piece=${selected || offer} price=${offer?.price} />
       <div class="hz-row">
+        ${canMove ? html`<${Button} size="sm" active=${moving} data-move=${selected.uid}
+          onClick=${() => { setMoving(!moving); setTile(null); }}>${t('移动')}<//>` : null}
         ${choose(sell, t('出售'))}
         ${selected?.kind === 'item' && frame.manualLayout && sel.area === 'temp' ? html`
           <${Button} size="sm" disabled=${locked || frame.makeRoom} active=${itemUid === selected.uid} onClick=${() => setItem(selected.uid)}>${t('装备给干员')}<//>
@@ -234,15 +240,15 @@ function Room({ h, d }) {
         <${Button} size="sm" onClick=${reset}>${t('取消')}<//>
       </div>
       ${itemUid !== null ? html`<p class="hz-note">${t('请点击手牌或战场上的干员')}</p>` : null}
-      ${selected && selected.kind !== 'item' && frame.manualLayout && !locked ? html`<p class="hz-note">${t('点击可部署格移动；场上干员可点击空手牌位撤回')}</p>` : null}
+      ${canMove ? html`<p class="hz-note">${moving ? t('点原格转向，点其他干员换位，点空格移动') : t('点击可部署格移动；场上干员可点击空手牌位撤回')}</p>` : null}
     <//>` : null}
     ${tile && selected ? html`<div class="hz-row hz-pick"><span>${t('选择朝向')}</span>
       ${HARNESS_DIRS.map((shown) => {
-        const mirrored = String(own.deployField) === 'bossR';
+        const mirrored = field === 'bossR';
         return html`<${Button} key=${shown} size="sm" data-dir=${shown} disabled=${locked}
           onClick=${() => act({ type: 'move', uid: selected.uid, to: { area: 'board', ...tile }, dir: mirrored ? mirrorDir(shown) : shown })}>${ARROW[shown]}<//>`;
       })}
-      <${Button} size="sm" onClick=${() => setTile(null)}>${t('取消')}<//></div>` : null}
+      <${Button} size="sm" onClick=${() => { setTile(null); setMoving(false); }}>${t('取消')}<//></div>` : null}
     ${replace ? html`<div class="hz-row hz-pick"><span>${t('装备已满，请选择要替换的槽位')}</span>
       ${list(all.find((p) => p.uid === replace.targetUid)?.items).map((entry, i, items) => {
         const id = typeof entry === 'string' ? entry : entry?.id;
