@@ -46,3 +46,7 @@ SP_SOURCE_REV="$(git rev-parse HEAD)" npm run build:client
 - 客户端按“客户端”一节重新构建，并更新 `public/` 下的源模块、`css/screens/harness.css` 和四个语言包。
 - 保持 `act3autochess@V3_1_1` 版本启用，否则真机房间的名称会回退到默认版本数据。
 - 反向代理沿用现有 `/ws` 配置。不要记录 WebSocket 帧内容，配对请求含一次性配对码。
+
+## 维护公告与夜间部署
+
+`ops/site/` 提供定时部署脚本和 systemd 单元，游戏内会显示停机维护公告。裁剪生产包时须包含 `server/maintenance.js` 和 `public/js/ui/maintenance.js`。安装步骤、环境变量 `SP_MAINTENANCE_FILE`、`/healthz` 新字段、撤销与回滚见 [MAINTENANCE.md](MAINTENANCE.md)。首次启用需要重启服务。

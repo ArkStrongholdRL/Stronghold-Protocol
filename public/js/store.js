@@ -88,6 +88,8 @@ export const initialState = Object.freeze({
   installedPlugins: 0,
   // A language-only installation may have announcements without an unofficial plugin count.
   installedNotices: false,
+  // the server's scheduled maintenance (/healthz `maintenance`, ui/maintenance.js): { scheduledAt, message, deadline } | null
+  maintenance: null,
   session: { entered: false },
   room: null,
   /** the paired Harness room (harness/session.js), or null */

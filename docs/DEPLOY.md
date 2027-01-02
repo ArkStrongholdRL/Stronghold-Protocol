@@ -638,6 +638,7 @@ Docker 镜像一起提供（`data/versions/`）。**不设置时六个版本都�
 | `SP_NO_BROWSER` | 会打开浏览器 | `1`、`true` 或 `yes`（不区分大小写）时，启动脚本不打开浏览器。其他值仍打开 |
 | `DEBUG` | 关 | 任意非空值打开 `console.debug`。不设置或空字符串是关（`0` 也算非空，会打开） |
 | `SP_BOT_EMOTES` | 开 | 只有正好是 `0` 时关掉 AI 队友的对局表情。不设置或其他值都开 |
+| `SP_MAINTENANCE_FILE` | 无 | 停机维护公告的本地 JSON 文件，运行中改动即生效；见 [MAINTENANCE.md](MAINTENANCE.md) |
 | `SP_SHUTDOWN_TIMEOUT_MS` | `5000` | 收到 SIGINT / SIGTERM 后，优雅退出最多等这么多毫秒，超时进程以 1 退出。只接受整数 1000–300000，非法则 5000 |
 | `SP_WORKERS` | 不设（无线程池） | 整数 1–32 才启动这么多个演算线程。不设置、空、`0`、非法或大于 32 都是不启动（回到 0，不会夹到 32） |
 | `SP_WORKER_QUEUE` | `256` | 线程池的排队上限，整数 0–10000。只在 `SP_WORKERS` 打开时有意义。非法则 256 |

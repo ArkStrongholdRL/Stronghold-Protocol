@@ -155,8 +155,10 @@ test('onHealth: told every /healthz body a check reads — what else the page re
   let state = { installedPlugins: 0, installedNotices: false };
   let writes = 0;
   // Execute the actual callback with a small store; changes in formatting do not change this contract.
-  const onHealth = new Function('pluginCount', 'store', `return (${callback});`)(
+  const { maintenanceFromHealth, beijingTime, countdown } = await import('../../public/js/ui/maintenance.js');
+  const onHealth = new Function('pluginCount', 'maintenanceFromHealth', 'store', `return (${callback});`)(
     (content) => Number.isInteger(content?.plugins) && content.plugins > 0 ? content.plugins : 0,
+    maintenanceFromHealth,
     { get: () => state, set: (patch) => { state = { ...state, ...patch }; writes++; } },
   );
   onHealth({ content: { plugins: 2, notices: true } });
@@ -167,4 +169,16 @@ test('onHealth: told every /healthz body a check reads — what else the page re
   assert.deepEqual(state, { installedPlugins: 0, installedNotices: true }, 'language-only notices reach the title');
   onHealth({});
   assert.deepEqual(state, { installedPlugins: 0, installedNotices: false }, 'a notice-free server clears the hint');
+
+  // scheduled maintenance: counted on the page's clock, kept while it is the same notice, cleared when withdrawn
+  const notice = { scheduledAt: '2027-01-03T04:00:00+08:00', message: '', remainingMs: 90_000 };
+  onHealth({ maintenance: notice });
+  const shown = state.maintenance;
+  assert.ok(Math.abs(shown.deadline - Date.now() - 90_000) < 1000);
+  onHealth({ maintenance: notice });
+  assert.equal(state.maintenance, shown, 'the same notice read again is not a new state');
+  onHealth({ maintenance: null });
+  assert.equal(state.maintenance, null, 'withdrawn');
+  assert.deepEqual(beijingTime(notice.scheduledAt), { y: '2027', m: '01', d: '03', hm: '04:00' });
+  assert.deepEqual([countdown(90_000), countdown(3_600_000), countdown(-5)], ['01:30', '1:00:00', '00:00']);
 });

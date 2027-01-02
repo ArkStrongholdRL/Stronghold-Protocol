@@ -2962,5 +2962,9 @@
   "保持当前编队": "Keep current squad",
   "敌方阵营": "Enemy factions",
   "操作无效或局面已过期": "Invalid action or outdated frame",
-  "房号或配对码错误，或配对码已失效": "Wrong room or pair code, or the code has expired"
+  "房号或配对码错误，或配对码已失效": "Wrong room or pair code, or the code has expired",
+  "服务器即将更新维护，请及时结束当前对局。": "The server will soon go down for an update. Please finish your current match.",
+  "{y}年{m}月{d}日{hm}": "{y}-{m}-{d} {hm}",
+  "服务器将于北京时间{time}进行{maintenance}，剩余{left}。": "The server goes into {maintenance} at {time} Beijing time, {left} from now. ",
+  "停机维护": "maintenance"
 }

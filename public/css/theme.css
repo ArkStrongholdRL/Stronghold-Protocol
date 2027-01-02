@@ -107,6 +107,7 @@
   --z-modal: 80;
   --z-toast: 90;
   --z-tooltip: 95;
+  --z-maint: 99;
   --z-rotate: 100;
 
   /* bracket corners (see .brackets) */

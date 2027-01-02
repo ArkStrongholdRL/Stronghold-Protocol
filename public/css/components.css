@@ -1311,3 +1311,68 @@
   .settings-search__field input { font-size: 14px; }
   .settings-modal .set-fit__row { grid-template-columns: minmax(0, 1fr) auto minmax(30px, 1fr) auto auto; }
 }
+
+/* ---- scheduled maintenance line (ui/maintenance.js) -------------------------------------------------------------
+   After the game's own: a dark see-through band fading out at both ends, no frame, over a large faint NOTICE; white text
+   running from right to left, what matters in blue. It sits just under a top bar's buttons. */
+.maint-banner {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--sa-t, 0px) + max(.72rem, 8.5vh));
+  transform: translateX(-50%);
+  z-index: var(--z-maint);
+  width: min(9rem, 56vw);
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  font-size: calc(.2 * var(--t));
+  font-weight: 700;
+  line-height: 1.7;
+  pointer-events: none;
+}
+/* the band */
+.maint-banner::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(14, 14, 14, .74) 18%, rgba(14, 14, 14, .74) 82%, transparent);
+}
+/* NOTICE: large as the line appears, then faint behind the text */
+.maint-banner::after {
+  content: 'NOTICE';
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -38%);
+  font-family: var(--font-num);
+  font-size: calc(.52 * var(--t));
+  font-weight: 700;
+  color: rgba(190, 190, 190, .22);
+  animation: maint-notice 2.4s ease-out;
+}
+@keyframes maint-notice { 0%, 55% { color: rgba(190, 190, 190, .85); } }
+.maint-banner__view {
+  position: relative; z-index: 1;
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+}
+/* the padding starts the line past the right end; the whole of it (padding included) leaves past the left one */
+.maint-banner__text { display: inline-block; min-width: 100%; padding-left: 100%; box-sizing: content-box; animation: maint-scroll linear infinite; }
+@keyframes maint-scroll { to { transform: translateX(-100%); } }
+.maint-banner__text b { color: #3fb0f0; }
+.maint-banner--urgent .maint-banner__text b { color: #ff5a4a; }
+.maint-banner__pin { position: relative; z-index: 1; flex: none; margin-left: .1rem; color: #ff5a4a; font-size: calc(.24 * var(--t)); }
+@media (prefers-reduced-motion: reduce) {
+  .maint-banner__view { white-space: normal; text-align: center; }
+  .maint-banner__text { padding-left: 0; animation: none; }
+  .maint-banner::after { animation: none; }
+}
+/* in a match the top bar's middle is the round and its clock: the strip goes under the bar, and what sits there moves down */
+.sp-in-match .maint-banner { top: calc(1.34rem + var(--sa-t, 0px)); }
+.sp-in-match.sp-maint .conn-banner { top: calc(1.34rem + 40px + var(--sa-t, 0px)); }
+.sp-in-match.sp-maint .toast-host { top: calc(1.34rem + 40px + var(--sa-t, 0px)); }
+.sp-in-match.sp-maint.sp-conn .toast-host { top: calc(2.0rem + 40px + var(--sa-t, 0px)); }
+/* an upright phone has no free middle in its top bar: the strip sits under the bar, full width */
+@media (orientation: portrait) and (max-width: 700px) {
+  .maint-banner { top: calc(var(--sa-t, 0px) + 52px); width: 100vw; }
+}

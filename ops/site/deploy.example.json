@@ -1,0 +1,10 @@
+{
+  "repo": "https://github.com/ArkStrongholdRL/Stronghold-Protocol.git",
+  "branch": "deploy",
+  "root": "/srv/stronghold",
+  "healthUrl": "http://127.0.0.1:3000/healthz",
+  "maintenanceFile": "/srv/stronghold/maintenance.json",
+  "restart": ["sudo", "-n", "/usr/bin/systemctl", "restart", "stronghold.service"],
+  "precheckPort": 3999,
+  "precheckEnv": {}
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Stronghold Protocol nightly deployment at 02:00 Beijing time
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Shanghai
+# a missed night waits for the next one: never deploy in the daytime
+Persistent=false
+
+[Install]
+WantedBy=timers.target

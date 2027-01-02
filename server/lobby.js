@@ -721,18 +721,33 @@ export class Lobby {
   /** @param {string} code @returns {Room | null} */
   getRoom(code) { return this.rooms.get(String(code).toUpperCase()) || null; }
 
-  /** Counters for /healthz. */
+  /**
+   * Counters for /healthz. `onlineHumans`: seats of a person connected now (no AI, LLM agent, held offline seat or
+   * spectator), plus paired Harness operators; `activeHumanMatches`: matches with at least one. Match hosts (other versions) are these same rooms.
+   */
   stats() {
     let matches = 0;
     let humans = 0;
     let bots = 0;
     let spectators = 0;
+    let onlineHumans = 0;
+    let activeHumanMatches = 0;
     for (const r of this.rooms.values()) {
       if (r.match) matches++;
-      for (const s of r.seats) if (s && !s.left) (s.isBot ? bots++ : humans++);
+      let online = 0;
+      for (const s of r.seats) {
+        if (!s || s.left) continue;
+        if (s.isBot) { bots++; continue; }
+        humans++;
+        // an 'unknown' controller is a client that declares none: counted, so a deploy never takes it for nobody
+        if (s.connected && s.controller?.kind !== 'llm' && s.controller?.kind !== 'bot') online++;
+      }
+      onlineHumans += online;
+      if (r.match && online) activeHumanMatches++;
       spectators += r.spectators.length;
     }
-    return { rooms: this.rooms.size, matches, humans, bots, spectators };
+    onlineHumans += this.harness.operators();
+    return { rooms: this.rooms.size, matches, humans, bots, spectators, onlineHumans, activeHumanMatches };
   }
 
   // ---------------------------------------------------------------------------------------------------

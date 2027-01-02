@@ -1,0 +1,21 @@
+# One nightly deployment run (docs/MAINTENANCE.md). Check the user and paths before installing.
+[Unit]
+Description=Stronghold Protocol nightly deployment
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=stronghold
+ExecStart=/usr/bin/node /usr/local/lib/stronghold/deploy.mjs run --config /etc/stronghold/deploy.json
+# the run sleeps until the switch; the build inside it has its own time limit
+TimeoutStartSec=3h
+# a small host (2 cores, 2 GB) keeps serving while this builds
+Nice=10
+# out of memory: the build goes before the game server
+OOMScoreAdjust=500
+IOSchedulingClass=idle
+CPUQuota=100%
+MemoryHigh=800M
+MemoryMax=1100M
+Environment=NODE_OPTIONS=--max-old-space-size=768
