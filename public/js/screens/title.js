@@ -330,7 +330,7 @@ export function TitleScreen({ onEnterIntent } = {}) {
       <span class="title-foot__meta">
         <${ReleaseNotesButton} />
         <a class="title-repo" href="/about.html" target="_blank" rel="noopener">${t('游戏介绍')}</a>
-        <a class="title-repo" href="https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/deploy/huawei" target="_blank" rel="noopener noreferrer">${t('本站源码')}</a>
+        <a class="title-repo" href="https://github.com/ArkStrongholdRL/Stronghold-Protocol/tree/deploy" target="_blank" rel="noopener noreferrer">${t('本站源码')}</a>
         <a class="title-repo" href="https://github.com/sganggs/Stronghold-Protocol" target="_blank" rel="noopener noreferrer">${t('项目仓库')}</a>
         <${MicroLabel}>v${APP_VERSION} · WEB SIMULATION<//>
         ${DEV_BUILD ? html`<span class="title-dev" role="note">${t('开发版 · 不稳定，请勿用于公开服务器')}</span>` : null}
